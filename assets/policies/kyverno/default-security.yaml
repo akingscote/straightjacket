@@ -1,0 +1,263 @@
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: default-workload-security
+  annotations:
+    policies.kyverno.io/title: Default workloads to restricted security
+spec:
+  failurePolicy: Fail
+  evaluation:
+    admission:
+      enabled: true
+    mutateExisting:
+      enabled: false
+  webhookConfiguration:
+    timeoutSeconds: 10
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kube-public, kube-node-lease, cilium-secrets, kyverno, straightjacket-system, straightjacket-runtime, straightjacket-processing]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, replicationcontrollers]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, statefulsets, daemonsets, replicasets]
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [jobs, cronjobs]
+  variables:
+    - name: podSpec
+      expression: >-
+        request.kind.kind == "Pod" ? object.spec :
+        request.kind.kind == "CronJob" ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+    - name: podSpecPath
+      expression: >-
+        request.kind.kind == "Pod" ? "/spec" :
+        request.kind.kind == "CronJob" ? "/spec/jobTemplate/spec/template/spec" :
+        "/spec/template/spec"
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          has(variables.podSpec.automountServiceAccountToken) ? [] :
+          [JSONPatch{op: "add",
+            path: variables.podSpecPath + "/automountServiceAccountToken", value: false}]
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          has(variables.podSpec.securityContext) ? [] :
+          [JSONPatch{op: "add", path: variables.podSpecPath + "/securityContext",
+            value: dyn({"runAsNonRoot": dyn(true),
+              "seccompProfile": dyn({"type": dyn("RuntimeDefault")})})}]
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.securityContext) ||
+          has(variables.podSpec.securityContext.runAsNonRoot) ? [] :
+          [JSONPatch{op: "add",
+            path: variables.podSpecPath + "/securityContext/runAsNonRoot", value: true}]
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.securityContext) ||
+          has(variables.podSpec.securityContext.seccompProfile) ? [] :
+          [JSONPatch{op: "add",
+            path: variables.podSpecPath + "/securityContext/seccompProfile",
+            value: dyn({"type": dyn("RuntimeDefault")})}]
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          variables.podSpec.containers.filter(c, !has(c.securityContext)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/containers/" +
+                string(variables.podSpec.containers.indexOf(c)) + "/securityContext",
+              value: dyn({"runAsNonRoot": dyn(true), "allowPrivilegeEscalation": dyn(false),
+                "capabilities": dyn({"drop": dyn(["ALL"])})})})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          variables.podSpec.containers.filter(c,
+            has(c.securityContext) && !has(c.securityContext.runAsNonRoot)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/containers/" +
+                string(variables.podSpec.containers.indexOf(c)) + "/securityContext/runAsNonRoot",
+              value: true})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          variables.podSpec.containers.filter(c,
+            has(c.securityContext) && !has(c.securityContext.allowPrivilegeEscalation)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/containers/" +
+                string(variables.podSpec.containers.indexOf(c)) +
+                "/securityContext/allowPrivilegeEscalation",
+              value: false})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          variables.podSpec.containers.filter(c,
+            has(c.securityContext) && !has(c.securityContext.capabilities)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/containers/" +
+                string(variables.podSpec.containers.indexOf(c)) +
+                "/securityContext/capabilities",
+              value: dyn({"drop": dyn(["ALL"])})})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          variables.podSpec.containers.filter(c,
+            has(c.securityContext) && has(c.securityContext.capabilities) &&
+            !has(c.securityContext.capabilities.drop)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/containers/" +
+                string(variables.podSpec.containers.indexOf(c)) +
+                "/securityContext/capabilities/drop",
+              value: ["ALL"]})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          variables.podSpec.containers.filter(c,
+            has(c.securityContext) && has(c.securityContext.capabilities) &&
+            has(c.securityContext.capabilities.drop) &&
+            !c.securityContext.capabilities.drop.exists(cap, cap == "ALL")).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/containers/" +
+                string(variables.podSpec.containers.indexOf(c)) +
+                "/securityContext/capabilities/drop",
+              value: c.securityContext.capabilities.drop + ["ALL"]})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.initContainers) ? [] :
+          variables.podSpec.initContainers.filter(c, !has(c.securityContext)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/initContainers/" +
+                string(variables.podSpec.initContainers.indexOf(c)) + "/securityContext",
+              value: dyn({"runAsNonRoot": dyn(true), "allowPrivilegeEscalation": dyn(false),
+                "capabilities": dyn({"drop": dyn(["ALL"])})})})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.initContainers) ? [] :
+          variables.podSpec.initContainers.filter(c,
+            has(c.securityContext) && !has(c.securityContext.runAsNonRoot)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/initContainers/" +
+                string(variables.podSpec.initContainers.indexOf(c)) +
+                "/securityContext/runAsNonRoot", value: true})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.initContainers) ? [] :
+          variables.podSpec.initContainers.filter(c,
+            has(c.securityContext) && !has(c.securityContext.allowPrivilegeEscalation)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/initContainers/" +
+                string(variables.podSpec.initContainers.indexOf(c)) +
+                "/securityContext/allowPrivilegeEscalation", value: false})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.initContainers) ? [] :
+          variables.podSpec.initContainers.filter(c,
+            has(c.securityContext) && !has(c.securityContext.capabilities)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/initContainers/" +
+                string(variables.podSpec.initContainers.indexOf(c)) +
+                "/securityContext/capabilities", value: dyn({"drop": dyn(["ALL"])})})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.initContainers) ? [] :
+          variables.podSpec.initContainers.filter(c,
+            has(c.securityContext) && has(c.securityContext.capabilities) &&
+            !has(c.securityContext.capabilities.drop)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/initContainers/" +
+                string(variables.podSpec.initContainers.indexOf(c)) +
+                "/securityContext/capabilities/drop", value: ["ALL"]})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.initContainers) ? [] :
+          variables.podSpec.initContainers.filter(c,
+            has(c.securityContext) && has(c.securityContext.capabilities) &&
+            has(c.securityContext.capabilities.drop) &&
+            !c.securityContext.capabilities.drop.exists(cap, cap == "ALL")).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/initContainers/" +
+                string(variables.podSpec.initContainers.indexOf(c)) +
+                "/securityContext/capabilities/drop",
+              value: c.securityContext.capabilities.drop + ["ALL"]})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.ephemeralContainers) ? [] :
+          variables.podSpec.ephemeralContainers.filter(c, !has(c.securityContext)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/ephemeralContainers/" +
+                string(variables.podSpec.ephemeralContainers.indexOf(c)) + "/securityContext",
+              value: dyn({"runAsNonRoot": dyn(true), "allowPrivilegeEscalation": dyn(false),
+                "capabilities": dyn({"drop": dyn(["ALL"])})})})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.ephemeralContainers) ? [] :
+          variables.podSpec.ephemeralContainers.filter(c,
+            has(c.securityContext) && !has(c.securityContext.runAsNonRoot)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/ephemeralContainers/" +
+                string(variables.podSpec.ephemeralContainers.indexOf(c)) +
+                "/securityContext/runAsNonRoot", value: true})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.ephemeralContainers) ? [] :
+          variables.podSpec.ephemeralContainers.filter(c,
+            has(c.securityContext) && !has(c.securityContext.allowPrivilegeEscalation)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/ephemeralContainers/" +
+                string(variables.podSpec.ephemeralContainers.indexOf(c)) +
+                "/securityContext/allowPrivilegeEscalation", value: false})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.ephemeralContainers) ? [] :
+          variables.podSpec.ephemeralContainers.filter(c,
+            has(c.securityContext) && !has(c.securityContext.capabilities)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/ephemeralContainers/" +
+                string(variables.podSpec.ephemeralContainers.indexOf(c)) +
+                "/securityContext/capabilities", value: dyn({"drop": dyn(["ALL"])})})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.ephemeralContainers) ? [] :
+          variables.podSpec.ephemeralContainers.filter(c,
+            has(c.securityContext) && has(c.securityContext.capabilities) &&
+            !has(c.securityContext.capabilities.drop)).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/ephemeralContainers/" +
+                string(variables.podSpec.ephemeralContainers.indexOf(c)) +
+                "/securityContext/capabilities/drop", value: ["ALL"]})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.ephemeralContainers) ? [] :
+          variables.podSpec.ephemeralContainers.filter(c,
+            has(c.securityContext) && has(c.securityContext.capabilities) &&
+            has(c.securityContext.capabilities.drop) &&
+            !c.securityContext.capabilities.drop.exists(cap, cap == "ALL")).map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/ephemeralContainers/" +
+                string(variables.podSpec.ephemeralContainers.indexOf(c)) +
+                "/securityContext/capabilities/drop",
+              value: c.securityContext.capabilities.drop + ["ALL"]})

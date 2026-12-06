@@ -1,0 +1,7 @@
+ContainerLogV2
+| where ContainerName == "export-stdout"
+| extend Event = parse_json(LogMessage)
+| extend Process = coalesce(Event.process_kprobe.process, Event.process_exec.process, Event.process_exit.process)
+| extend Workload = tostring(Process.pod.workload), Binary = tostring(Process.binary), Arguments = tostring(Process.arguments)
+| where Arguments contains "/etc/shadow" or tostring(Event.process_kprobe.args) contains "/etc/shadow"
+| project-away Process

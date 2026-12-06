@@ -1,0 +1,69 @@
+{
+  "content_digest": "5ff3e150bad31551d7a6a7b1209c6095c6fa809e2d9df2c663550d413f4c47c6",
+  "document": {
+    "apiVersion": "policies.kyverno.io/v1",
+    "kind": "GeneratingPolicy",
+    "metadata": {
+      "name": "distribute-workload-trust"
+    },
+    "spec": {
+      "evaluation": {
+        "generateExisting": {
+          "enabled": true
+        },
+        "orphanDownstreamOnPolicyDelete": {
+          "enabled": false
+        },
+        "synchronize": {
+          "enabled": true
+        }
+      },
+      "generate": [
+        {
+          "expression": "!(variables.targetNamespace in [\"kube-system\", \"kube-public\", \"kube-node-lease\", \"cilium-secrets\", \"kyverno\", \"straightjacket-system\", \"straightjacket-runtime\"]) && generator.Apply(variables.targetNamespace, [variables.source])"
+        }
+      ],
+      "matchConditions": [
+        {
+          "expression": "!(object.metadata.name in [\"kube-system\", \"kube-public\", \"kube-node-lease\", \"cilium-secrets\", \"kyverno\", \"straightjacket-system\", \"straightjacket-runtime\"])",
+          "name": "non-system-namespace"
+        }
+      ],
+      "matchConstraints": {
+        "resourceRules": [
+          {
+            "apiGroups": [
+              ""
+            ],
+            "apiVersions": [
+              "v1"
+            ],
+            "operations": [
+              "CREATE",
+              "UPDATE"
+            ],
+            "resources": [
+              "namespaces"
+            ]
+          }
+        ]
+      },
+      "variables": [
+        {
+          "expression": "object.metadata.name",
+          "name": "targetNamespace"
+        },
+        {
+          "expression": "resource.Get(\"v1\", \"configmaps\", \"straightjacket-system\", \"straightjacket-workload-trust\")",
+          "name": "source"
+        }
+      ]
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "generatingpolicy-distribute-workload-trust-eed229df3f48e5ee38e6",
+  "name": "GeneratingPolicy//distribute-workload-trust",
+  "semantic_version": "0.0.1",
+  "updated_at": "2026-11-18T17:56:42.867246+00:00",
+  "version": 1
+}

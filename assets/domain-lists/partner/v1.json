@@ -1,0 +1,12 @@
+{
+  "description": "Illustrative example.net endpoints; replace with your partner's reviewed domains.",
+  "domains": [
+    "api.example.net",
+    "login.example.net"
+  ],
+  "id": "partner",
+  "name": "Example partner",
+  "references": [],
+  "updated_at": "2026-11-18T14:34:04.668082+00:00",
+  "version": 1
+}

@@ -1,0 +1,36 @@
+[project]
+name = "straightjacket-telemetry"
+version = "0.1.0"
+description = "Companion-independent gVisor telemetry interfaces and bounded collectors"
+requires-python = ">=3.12"
+dependencies = ["protobuf>=6.33,<8", "pyyaml>=6,<7"]
+
+[project.scripts]
+straightjacket-telemetry = "straightjacket_telemetry.cli:main"
+straightjacket-network = "straightjacket_telemetry.network_cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1", "mypy>=1.15,<2", "types-protobuf>=6,<8", "types-pyyaml>=6,<7"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/straightjacket_telemetry"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

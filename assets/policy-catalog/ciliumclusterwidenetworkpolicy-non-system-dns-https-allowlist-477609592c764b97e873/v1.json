@@ -1,0 +1,118 @@
+{
+  "content_digest": "1ba1b71fd51fd59876683b48ee6acad4af5158cd339f4b0d7a65265934738d38",
+  "document": {
+    "apiVersion": "cilium.io/v2",
+    "kind": "CiliumClusterwideNetworkPolicy",
+    "metadata": {
+      "annotations": {
+        "straightjacket.dev/body-capture-contract": "v1"
+      },
+      "name": "non-system-dns-https-allowlist"
+    },
+    "spec": {
+      "egress": [
+        {
+          "toEndpoints": [
+            {
+              "matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": "kube-system",
+                "k8s:k8s-app": "kube-dns"
+              }
+            }
+          ],
+          "toPorts": [
+            {
+              "ports": [
+                {
+                  "port": "53",
+                  "protocol": "UDP"
+                },
+                {
+                  "port": "53",
+                  "protocol": "TCP"
+                }
+              ],
+              "rules": {
+                "dns": [
+                  {
+                    "matchName": "akingscote.co.uk"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "toFQDNs": [
+            {
+              "matchName": "akingscote.co.uk"
+            }
+          ],
+          "toPorts": [
+            {
+              "originatingTLS": {
+                "secret": {
+                  "name": "lab-origin-trust",
+                  "namespace": "straightjacket-system"
+                }
+              },
+              "ports": [
+                {
+                  "port": "443",
+                  "protocol": "TCP"
+                }
+              ],
+              "rules": {
+                "http": [
+                  {
+                    "host": "^akingscote\\.co\\.uk(?::443)?$"
+                  }
+                ]
+              },
+              "serverNames": [
+                "akingscote.co.uk"
+              ],
+              "terminatingTLS": {
+                "secret": {
+                  "name": "lab-proxy-tls",
+                  "namespace": "straightjacket-system"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "endpointSelector": {
+        "matchExpressions": [
+          {
+            "key": "k8s:io.kubernetes.pod.namespace",
+            "operator": "Exists"
+          },
+          {
+            "key": "k8s:io.kubernetes.pod.namespace",
+            "operator": "NotIn",
+            "values": [
+              "kube-system",
+              "kube-public",
+              "kube-node-lease",
+              "cilium-secrets",
+              "kyverno",
+              "straightjacket-system",
+              "straightjacket-runtime"
+            ]
+          },
+          {
+            "key": "k8s:straightjacket.dev/body-capture",
+            "operator": "DoesNotExist"
+          }
+        ]
+      }
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "ciliumclusterwidenetworkpolicy-non-system-dns-https-allowlist-477609592c764b97e873",
+  "name": "CiliumClusterwideNetworkPolicy//non-system-dns-https-allowlist",
+  "semantic_version": "0.0.1",
+  "updated_at": "2026-11-18T17:56:42.570472+00:00",
+  "version": 1
+}

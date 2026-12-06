@@ -1,0 +1,97 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-workload-security
+  annotations:
+    policies.kyverno.io/title: Require restricted workload security contexts
+spec:
+  failurePolicy: Fail
+  validationActions: [Deny]
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: false
+  webhookConfiguration:
+    timeoutSeconds: 10
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kube-public, kube-node-lease, cilium-secrets, kyverno, straightjacket-system, straightjacket-runtime, straightjacket-processing]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, replicationcontrollers]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, statefulsets, daemonsets, replicasets]
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [jobs, cronjobs]
+  variables:
+    - name: podSpec
+      expression: >-
+        request.kind.kind == "Pod" ? object.spec :
+        request.kind.kind == "CronJob" ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+  validations:
+    - message: Workloads must run non-root with RuntimeDefault or Localhost seccomp.
+      expression: >-
+        has(variables.podSpec.securityContext) &&
+        has(variables.podSpec.securityContext.runAsNonRoot) &&
+        variables.podSpec.securityContext.runAsNonRoot &&
+        (!has(variables.podSpec.securityContext.runAsUser) ||
+          variables.podSpec.securityContext.runAsUser != 0) &&
+        has(variables.podSpec.securityContext.seccompProfile) &&
+        variables.podSpec.securityContext.seccompProfile.type in ["RuntimeDefault", "Localhost"]
+    - message: All workload containers must drop privileges and Linux capabilities.
+      expression: >-
+        variables.podSpec.containers.all(c,
+          has(c.securityContext) &&
+          has(c.securityContext.runAsNonRoot) && c.securityContext.runAsNonRoot &&
+          (!has(c.securityContext.runAsUser) || c.securityContext.runAsUser != 0) &&
+          has(c.securityContext.allowPrivilegeEscalation) &&
+          !c.securityContext.allowPrivilegeEscalation &&
+          (!has(c.securityContext.privileged) || !c.securityContext.privileged) &&
+          (!has(c.securityContext.seccompProfile) ||
+            c.securityContext.seccompProfile.type in ["RuntimeDefault", "Localhost"]) &&
+          has(c.securityContext.capabilities) &&
+          has(c.securityContext.capabilities.drop) &&
+          c.securityContext.capabilities.drop.exists(cap, cap == "ALL") &&
+          (!has(c.securityContext.capabilities.add) ||
+            c.securityContext.capabilities.add.all(cap, cap == "NET_BIND_SERVICE"))) &&
+        (!has(variables.podSpec.initContainers) ||
+          variables.podSpec.initContainers.all(c,
+            has(c.securityContext) &&
+            has(c.securityContext.runAsNonRoot) && c.securityContext.runAsNonRoot &&
+            (!has(c.securityContext.runAsUser) || c.securityContext.runAsUser != 0) &&
+            has(c.securityContext.allowPrivilegeEscalation) &&
+            !c.securityContext.allowPrivilegeEscalation &&
+            (!has(c.securityContext.privileged) || !c.securityContext.privileged) &&
+            (!has(c.securityContext.seccompProfile) ||
+              c.securityContext.seccompProfile.type in ["RuntimeDefault", "Localhost"]) &&
+            has(c.securityContext.capabilities) &&
+            has(c.securityContext.capabilities.drop) &&
+            c.securityContext.capabilities.drop.exists(cap, cap == "ALL") &&
+            (!has(c.securityContext.capabilities.add) ||
+              c.securityContext.capabilities.add.all(cap, cap == "NET_BIND_SERVICE")))) &&
+        (!has(variables.podSpec.ephemeralContainers) ||
+          variables.podSpec.ephemeralContainers.all(c,
+            has(c.securityContext) &&
+            has(c.securityContext.runAsNonRoot) && c.securityContext.runAsNonRoot &&
+            (!has(c.securityContext.runAsUser) || c.securityContext.runAsUser != 0) &&
+            has(c.securityContext.allowPrivilegeEscalation) &&
+            !c.securityContext.allowPrivilegeEscalation &&
+            (!has(c.securityContext.privileged) || !c.securityContext.privileged) &&
+            (!has(c.securityContext.seccompProfile) ||
+              c.securityContext.seccompProfile.type in ["RuntimeDefault", "Localhost"]) &&
+            has(c.securityContext.capabilities) &&
+            has(c.securityContext.capabilities.drop) &&
+            c.securityContext.capabilities.drop.exists(cap, cap == "ALL") &&
+            (!has(c.securityContext.capabilities.add) ||
+              c.securityContext.capabilities.add.all(cap, cap == "NET_BIND_SERVICE"))))

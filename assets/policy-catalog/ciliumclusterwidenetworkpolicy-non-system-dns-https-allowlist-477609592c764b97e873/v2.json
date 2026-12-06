@@ -1,0 +1,111 @@
+{
+  "content_digest": "92ceb0efcb958b6d3b4a2381c4cad382bb4b8cc5029d85c36684aa306789414f",
+  "document": {
+    "apiVersion": "cilium.io/v2",
+    "kind": "CiliumClusterwideNetworkPolicy",
+    "metadata": {
+      "name": "non-system-dns-https-allowlist"
+    },
+    "spec": {
+      "egress": [
+        {
+          "toEndpoints": [
+            {
+              "matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": "kube-system",
+                "k8s:k8s-app": "kube-dns"
+              }
+            }
+          ],
+          "toPorts": [
+            {
+              "ports": [
+                {
+                  "port": "53",
+                  "protocol": "UDP"
+                },
+                {
+                  "port": "53",
+                  "protocol": "TCP"
+                }
+              ],
+              "rules": {
+                "dns": [
+                  {
+                    "matchName": "akingscote.co.uk"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "toFQDNs": [
+            {
+              "matchName": "akingscote.co.uk"
+            }
+          ],
+          "toPorts": [
+            {
+              "originatingTLS": {
+                "secret": {
+                  "name": "lab-origin-trust",
+                  "namespace": "straightjacket-system"
+                }
+              },
+              "ports": [
+                {
+                  "port": "443",
+                  "protocol": "TCP"
+                }
+              ],
+              "rules": {
+                "http": [
+                  {
+                    "host": "^akingscote\\.co\\.uk(?::443)?$"
+                  }
+                ]
+              },
+              "serverNames": [
+                "akingscote.co.uk"
+              ],
+              "terminatingTLS": {
+                "secret": {
+                  "name": "lab-proxy-tls",
+                  "namespace": "straightjacket-system"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "endpointSelector": {
+        "matchExpressions": [
+          {
+            "key": "k8s:io.kubernetes.pod.namespace",
+            "operator": "Exists"
+          },
+          {
+            "key": "k8s:io.kubernetes.pod.namespace",
+            "operator": "NotIn",
+            "values": [
+              "kube-system",
+              "kube-public",
+              "kube-node-lease",
+              "cilium-secrets",
+              "kyverno",
+              "straightjacket-system",
+              "straightjacket-runtime"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "ciliumclusterwidenetworkpolicy-non-system-dns-https-allowlist-477609592c764b97e873",
+  "name": "CiliumClusterwideNetworkPolicy//non-system-dns-https-allowlist",
+  "semantic_version": "0.0.2",
+  "updated_at": "2026-11-18T17:56:43.084090+00:00",
+  "version": 2
+}

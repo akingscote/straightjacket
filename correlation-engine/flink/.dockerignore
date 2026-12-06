@@ -1,0 +1,5 @@
+*
+!Dockerfile
+!target/
+target/*
+!target/straightjacket-detector-0.1.0.jar

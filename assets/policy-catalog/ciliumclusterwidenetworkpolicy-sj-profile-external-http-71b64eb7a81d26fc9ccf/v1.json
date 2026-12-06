@@ -1,0 +1,70 @@
+{
+  "content_digest": "21aaccb45965224002112cabb74320d0c6c5cd464186115d2c2904367a582059",
+  "document": {
+    "apiVersion": "cilium.io/v2",
+    "kind": "CiliumClusterwideNetworkPolicy",
+    "metadata": {
+      "name": "sj-profile-external-http"
+    },
+    "spec": {
+      "description": "Allow Envoy-inspected plaintext HTTP on TCP 80 to the lab origin. DNS allowance is separate; HTTPS uses the mandatory TLS policy. Paused during full HTTPS capture.",
+      "egress": [
+        {
+          "toFQDNs": [
+            {
+              "matchName": "akingscote.co.uk"
+            }
+          ],
+          "toPorts": [
+            {
+              "ports": [
+                {
+                  "port": "80",
+                  "protocol": "TCP"
+                }
+              ],
+              "rules": {
+                "http": [
+                  {
+                    "host": "^akingscote\\.co\\.uk(?::80)?$"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "endpointSelector": {
+        "matchExpressions": [
+          {
+            "key": "k8s:io.kubernetes.pod.namespace",
+            "operator": "Exists"
+          },
+          {
+            "key": "k8s:io.kubernetes.pod.namespace",
+            "operator": "NotIn",
+            "values": [
+              "kube-system",
+              "kube-public",
+              "kube-node-lease",
+              "cilium-secrets",
+              "kyverno",
+              "straightjacket-system",
+              "straightjacket-runtime"
+            ]
+          },
+          {
+            "key": "k8s:straightjacket.dev/body-capture",
+            "operator": "DoesNotExist"
+          }
+        ]
+      }
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "ciliumclusterwidenetworkpolicy-sj-profile-external-http-71b64eb7a81d26fc9ccf",
+  "name": "CiliumClusterwideNetworkPolicy//sj-profile-external-http",
+  "semantic_version": "0.0.1",
+  "updated_at": "2026-11-18T19:10:25.763809+00:00",
+  "version": 1
+}

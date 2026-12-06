@@ -1,0 +1,6 @@
+{
+  "name": "Data processing",
+  "context": "REPLACE_WITH_EXPLICIT_ENGINE_CONTEXT",
+  "kubeconfig": "/absolute/path/to/engine-only.kubeconfig",
+  "engine_cluster_uid": "REPLACE_WITH_VERIFIED_ENGINE_CLUSTER_UID"
+}

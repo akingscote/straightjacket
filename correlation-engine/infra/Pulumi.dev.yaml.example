@@ -1,0 +1,43 @@
+config:
+  azure-native:subscriptionId: REPLACE_WITH_REVIEWED_SUBSCRIPTION_UUID
+  azure-native:tenantId: REPLACE_WITH_TENANT_UUID
+  # Deployment prefix; the AKS cluster is named data-processing-straightjacket-dev.
+  straightjacket-engine:name: sj-engine-dev
+  straightjacket-engine:location: uksouth
+  # Required operator egress addresses; no world-open API server.
+  straightjacket-engine:authorized_api_cidrs:
+    - REPLACE_WITH_OPERATOR_PUBLIC_IP/32
+  # Non-HA dev opt-in; validate regional AKS support before deployment.
+  # Omit to retain the reusable two-node default.
+  straightjacket-engine:system_nodes: 1
+  straightjacket-engine:system:
+    # Explicit reviewed Gen2 x64 SKU. Current AKS system minimum is 4 vCPU / 4 GiB.
+    # Metadata below must match Azure SKU capabilities; these are not live quota checks.
+    vm_size: REPLACE_WITH_REVIEWED_SYSTEM_VM_SIZE
+    vcpus: 4
+    memory_gib: 16
+    quota_family: standardDSv4Family
+  straightjacket-engine:processing:
+    # Size for the whole engine release, not just its Python services.
+    vm_size: REPLACE_WITH_REVIEWED_PROCESSING_VM_SIZE
+    vcpus: 8
+    memory_gib: 32
+    quota_family: standardDSv4Family
+    initial_nodes: 1
+    min_nodes: 1
+    max_nodes: 2
+  straightjacket-engine:network:
+    vnet_cidr: 192.168.16.0/20
+    system_subnet_cidr: 192.168.16.0/24
+    processing_subnet_cidr: 192.168.17.0/24
+    pod_cidr: 10.104.0.0/18
+    service_cidr: 10.105.0.0/24
+    dns_service_ip: 10.105.0.10
+  straightjacket-engine:registry:
+    # Creating Basic ACR is a separate paid opt-in. No admin password is enabled.
+    create_basic: false
+    # Alternatively grant this cluster's kubelet AcrPull on one exact existing
+    # RBAC-mode registry. ABAC-enabled registries require a separate reviewed design.
+    existing_resource_id: null
+  # Optional supported AKS version, >=1.30 for native admission v1.
+  # straightjacket-engine:kubernetes_version: REPLACE_WITH_REVIEWED_VERSION

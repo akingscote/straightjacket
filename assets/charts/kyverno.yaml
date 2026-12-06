@@ -1,0 +1,59 @@
+admissionController:
+  replicas: 2
+  nodeSelector:
+    agentpool: system
+  tolerations:
+    - key: CriticalAddonsOnly
+      operator: Exists
+      effect: NoSchedule
+  container:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        memory: 384Mi
+backgroundController:
+  enabled: true
+  replicas: 1
+  nodeSelector:
+    agentpool: system
+  tolerations:
+    - key: CriticalAddonsOnly
+      operator: Exists
+      effect: NoSchedule
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+  rbac:
+    clusterRole:
+      extraResources:
+        - apiGroups: [""]
+          resources: [namespaces]
+          verbs: [get, list, watch, update, patch]
+        - apiGroups: [""]
+          resources: [configmaps]
+          verbs: [get, list, watch, create, update, patch, delete]
+cleanupController:
+  enabled: false
+reportsController:
+  enabled: false
+features:
+  protectGenerationLabels:
+    enabled: false
+  generateValidatingAdmissionPolicy:
+    enabled: false
+config:
+  preserve: false
+  excludeGroups: []
+  webhookAnnotations:
+    admissions.enforcer/disabled: "true"
+  webhooks:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kube-public, kube-node-lease, cilium-secrets, kyverno, straightjacket-system, straightjacket-runtime]

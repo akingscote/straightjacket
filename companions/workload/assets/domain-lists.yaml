@@ -1,0 +1,36 @@
+- id: azure
+  name: Azure
+  description: Broad public management, identity and hosting examples, not an exhaustive Azure inventory. Wildcards include other tenants' resources; DNS allowance is not a trust or authorization decision.
+  domains: [management.azure.com, login.microsoftonline.com, graph.microsoft.com, "*.azure.com", "*.azure.net", "*.azureedge.net", "*.core.windows.net", "*.azurewebsites.net"]
+  references:
+    - https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/control-plane-and-data-plane
+    - https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow
+- id: aws
+  name: AWS
+  description: Broad AWS API, storage and CDN examples, not every AWS endpoint or partition. Wildcards include customer-controlled buckets and distributions; narrow them where possible.
+  domains: ["*.amazonaws.com", "*.amazonaws.com.cn", "*.awsstatic.com", "*.cloudfront.net", aws.amazon.com, "*.aws.amazon.com"]
+  references:
+    - https://docs.aws.amazon.com/general/latest/gr/rande.html
+    - https://docs.aws.amazon.com/general/latest/gr/s3.html
+- id: google-cloud
+  name: Google Cloud
+  description: Google API and container-registry examples, not an exhaustive Google Cloud inventory. Wildcards include customer-controlled resources and do not establish trust.
+  domains: ["*.googleapis.com", gcr.io, "*.gcr.io", "*.pkg.dev"]
+  references:
+    - https://cloud.google.com/apis/docs/overview
+    - https://cloud.google.com/artifact-registry/docs/transition/transition-from-gcr
+- id: openrouter
+  name: OpenRouter
+  description: OpenRouter API origin. Provider-direct, external tool and media URLs may need additional reviewed domains.
+  domains: [openrouter.ai]
+  references: [https://openrouter.ai/docs/api_reference/overview]
+- id: openai
+  name: OpenAI
+  description: Standard API endpoint. ChatGPT web, Realtime media and external tool/file URLs may need additional reviewed domains.
+  domains: [api.openai.com]
+  references: [https://developers.openai.com/api/reference/overview]
+- id: fireworks
+  name: Fireworks
+  description: Shared inference API example. Dedicated deployments and external storage may need additional reviewed domains.
+  domains: [api.fireworks.ai]
+  references: [https://docs.fireworks.ai/tools-sdks/openai-compatibility]

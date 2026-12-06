@@ -1,0 +1,7 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: straightjacket-security-backstop
+spec:
+  policyName: straightjacket-security-backstop
+  validationActions: [Deny]

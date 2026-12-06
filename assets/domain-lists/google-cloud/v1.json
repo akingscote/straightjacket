@@ -1,0 +1,17 @@
+{
+  "description": "Google API and container-registry examples, not an exhaustive Google Cloud inventory. Wildcards include customer-controlled resources and do not establish trust.",
+  "domains": [
+    "*.googleapis.com",
+    "gcr.io",
+    "*.gcr.io",
+    "*.pkg.dev"
+  ],
+  "id": "google-cloud",
+  "name": "Google Cloud",
+  "references": [
+    "https://cloud.google.com/apis/docs/overview",
+    "https://cloud.google.com/artifact-registry/docs/transition/transition-from-gcr"
+  ],
+  "updated_at": "2026-11-18T14:34:04.623855+00:00",
+  "version": 1
+}

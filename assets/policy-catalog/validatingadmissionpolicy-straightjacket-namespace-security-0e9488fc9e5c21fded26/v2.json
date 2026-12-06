@@ -1,0 +1,50 @@
+{
+  "content_digest": "9d569df3cbb37e43b86331ebab8d05737aceaa626a69c9857fcb0ab90c0481ea",
+  "document": {
+    "apiVersion": "admissionregistration.k8s.io/v1",
+    "kind": "ValidatingAdmissionPolicy",
+    "metadata": {
+      "name": "straightjacket-namespace-security"
+    },
+    "spec": {
+      "failurePolicy": "Fail",
+      "matchConditions": [
+        {
+          "expression": "!(object.metadata.name in [\"kube-system\", \"kube-public\", \"kube-node-lease\", \"cilium-secrets\", \"kyverno\", \"straightjacket-system\", \"straightjacket-runtime\", \"straightjacket-processing\"])",
+          "name": "non-system-namespace"
+        }
+      ],
+      "matchConstraints": {
+        "resourceRules": [
+          {
+            "apiGroups": [
+              ""
+            ],
+            "apiVersions": [
+              "v1"
+            ],
+            "operations": [
+              "CREATE",
+              "UPDATE"
+            ],
+            "resources": [
+              "namespaces"
+            ]
+          }
+        ]
+      },
+      "validations": [
+        {
+          "expression": "has(object.metadata.labels) && \"pod-security.kubernetes.io/enforce\" in object.metadata.labels && object.metadata.labels[\"pod-security.kubernetes.io/enforce\"] == \"restricted\"",
+          "message": "Non-system namespaces must enforce restricted Pod Security."
+        }
+      ]
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "validatingadmissionpolicy-straightjacket-namespace-security-0e9488fc9e5c21fded26",
+  "name": "ValidatingAdmissionPolicy//straightjacket-namespace-security",
+  "semantic_version": "0.0.2",
+  "updated_at": "2026-11-23T10:39:57.817440+00:00",
+  "version": 2
+}

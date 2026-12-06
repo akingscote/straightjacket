@@ -1,0 +1,33 @@
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: sj-profile-node-observation
+  annotations:
+    straightjacket.dev/purpose: Development node/host metadata observation; no enforcement
+spec:
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      args:
+        - index: 0
+          type: file
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Prefix
+              values:
+                - /etc/
+                - /usr/bin/
+                - /usr/sbin/
+                - /tmp/
+                - /var/log/
+          matchActions:
+            - action: Post
+    - call: tcp_connect
+      syscall: false
+      args:
+        - index: 0
+          type: sock
+      selectors:
+        - matchActions:
+            - action: Post

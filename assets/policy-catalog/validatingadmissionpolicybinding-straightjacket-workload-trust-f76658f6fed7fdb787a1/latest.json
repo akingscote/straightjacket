@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "digest": "89dea71bef45fb339eecd0ef59f58f82577e8417d7bad972392fa804dc4032a4",
+  "digests": {
+    "1": "89dea71bef45fb339eecd0ef59f58f82577e8417d7bad972392fa804dc4032a4"
+  },
+  "latest": "0.0.1",
+  "releases": {
+    "0.0.1": 1
+  }
+}

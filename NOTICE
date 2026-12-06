@@ -1,0 +1,17 @@
+Straightjacket
+Copyright (c) 2025-2026 akingscote (Ashley Kingscote)
+
+This distribution is licensed under the Apache License, Version 2.0.
+The original MIT license and copyright notice are preserved in LICENSE-MIT.
+
+Project: https://github.com/akingscote/straightjacket
+Background: https://akingscote.co.uk/posts/project-straightjacket/
+
+Bundled third-party assets retain their own licenses and attribution notices,
+including assets/gateway-api/LICENSE and
+companions/workload/src/straightjacket_companion/static/logos/ATTRIBUTION.md,
+companions/workload/src/straightjacket_companion/static/logos/LICENSE.bpfilter and
+companions/processing/src/straightjacket_engine_console/static/logos/ATTRIBUTION.md.
+
+This notice supplies attribution; it does not change the terms of the licenses
+or grant rights to third-party trademarks.

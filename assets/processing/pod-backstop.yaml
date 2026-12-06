@@ -1,0 +1,108 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: straightjacket-processing-pods
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: straightjacket-processing
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, pods/ephemeralcontainers, replicationcontrollers]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, statefulsets, daemonsets, replicasets]
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [jobs, cronjobs]
+  matchConditions:
+    # Keep namespace teardown possible after disabling, without permitting spec,
+    # identity-label, annotation, owner or finalizer additions on terminating objects.
+    - name: not-terminating-finalizer-cleanup
+      expression: >-
+        !(request.operation == "UPDATE" && oldObject != null &&
+        has(oldObject.metadata.deletionTimestamp) && oldObject.metadata.deletionTimestamp != null &&
+        object.spec == oldObject.spec &&
+        has(object.metadata.labels) == has(oldObject.metadata.labels) &&
+        (!has(object.metadata.labels) || object.metadata.labels == oldObject.metadata.labels) &&
+        has(object.metadata.annotations) == has(oldObject.metadata.annotations) &&
+        (!has(object.metadata.annotations) ||
+        object.metadata.annotations == oldObject.metadata.annotations) &&
+        has(object.metadata.ownerReferences) == has(oldObject.metadata.ownerReferences) &&
+        (!has(object.metadata.ownerReferences) ||
+        object.metadata.ownerReferences == oldObject.metadata.ownerReferences) &&
+        (!has(object.metadata.finalizers) || (has(oldObject.metadata.finalizers) &&
+        object.metadata.finalizers.all(f, f in oldObject.metadata.finalizers))))
+  variables:
+    - name: processingEnabled
+      expression: "false"
+    - name: podSpec
+      expression: >-
+        request.kind.kind == "Pod" ? object.spec :
+        request.kind.kind == "CronJob" ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+    - name: podMetadata
+      expression: >-
+        request.kind.kind == "Pod" ? object.metadata :
+        request.kind.kind == "CronJob" ? object.spec.jobTemplate.spec.template.metadata :
+        object.spec.template.metadata
+    - name: serviceAccounts
+      expression: >-
+        ["engine-ingress", "engine-coordinator", "engine-outbox", "engine-judge",
+         "engine-query", "engine-operator", "engine-bridge", "kafka", "flink",
+         "postgres", "clickhouse", "grafana", "engine-replay", "engine-reader",
+         "engine-bootstrap", "engine-actions"]
+  validations:
+    - message: The reserved processing namespace cannot run Pods or controllers while processing is disabled.
+      expression: variables.processingEnabled
+    - message: Processing requires the exact reserved namespace with restricted Pod Security.
+      expression: >-
+        namespaceObject != null && namespaceObject.metadata.name == "straightjacket-processing" &&
+        has(namespaceObject.metadata.labels) &&
+        "pod-security.kubernetes.io/enforce" in namespaceObject.metadata.labels &&
+        namespaceObject.metadata.labels["pod-security.kubernetes.io/enforce"] == "restricted"
+    - message: Only reviewed processing service identities and matching application labels are allowed.
+      expression: >-
+        has(variables.podSpec.serviceAccountName) &&
+        variables.podSpec.serviceAccountName in variables.serviceAccounts &&
+        has(variables.podMetadata.labels) &&
+        "app" in variables.podMetadata.labels &&
+        variables.podMetadata.labels["app"] == variables.podSpec.serviceAccountName
+    - message: Processing services must select the dedicated processing pool.
+      expression: >-
+        has(variables.podSpec.nodeSelector) &&
+        "agentpool" in variables.podSpec.nodeSelector &&
+        variables.podSpec.nodeSelector.agentpool == "processing" &&
+        (!("kubernetes.azure.com/agentpool" in variables.podSpec.nodeSelector) ||
+        variables.podSpec.nodeSelector["kubernetes.azure.com/agentpool"] == "processing")
+    - message: Processing requires its exact taint toleration, not a generic scheduling exemption.
+      expression: >-
+        has(variables.podSpec.tolerations) &&
+        variables.podSpec.tolerations.exists(t,
+          has(t.key) && t.key == "straightjacket.dev/processing" &&
+          (!has(t.operator) || t.operator == "Equal") &&
+          has(t.value) && t.value == "true" &&
+          has(t.effect) && t.effect == "NoSchedule") &&
+        variables.podSpec.tolerations.all(t,
+          has(t.key) && t.key != "" &&
+          (t.key != "straightjacket.dev/processing" ||
+          ((!has(t.operator) || t.operator == "Equal") &&
+          has(t.value) && t.value == "true" && has(t.effect) && t.effect == "NoSchedule")))
+    - message: Processing cannot prebind to a node or request another runtime.
+      expression: >-
+        (!has(variables.podSpec.runtimeClassName) || variables.podSpec.runtimeClassName == "") &&
+        (!has(variables.podSpec.nodeName) || variables.podSpec.nodeName == "" ||
+        (request.operation == "UPDATE" && request.kind.kind == "Pod" && oldObject != null &&
+        has(dyn(oldObject).spec.nodeName) && dyn(oldObject).spec.nodeName == variables.podSpec.nodeName))
+    - message: Processing has no host network, PID, IPC or host-path privileges.
+      expression: >-
+        (!has(variables.podSpec.hostNetwork) || !variables.podSpec.hostNetwork) &&
+        (!has(variables.podSpec.hostPID) || !variables.podSpec.hostPID) &&
+        (!has(variables.podSpec.hostIPC) || !variables.podSpec.hostIPC) &&
+        (!has(variables.podSpec.volumes) || variables.podSpec.volumes.all(v, !has(v.hostPath)))

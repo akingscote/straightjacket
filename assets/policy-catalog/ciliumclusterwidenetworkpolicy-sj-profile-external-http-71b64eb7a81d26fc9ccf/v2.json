@@ -1,0 +1,71 @@
+{
+  "content_digest": "f8f49511dc824190132e2155d2b5a1a88cbdc735120abda753f3ef719511a5c0",
+  "document": {
+    "apiVersion": "cilium.io/v2",
+    "kind": "CiliumClusterwideNetworkPolicy",
+    "metadata": {
+      "name": "sj-profile-external-http"
+    },
+    "spec": {
+      "description": "Allow Envoy-inspected plaintext HTTP on TCP 80 to the lab origin. DNS allowance is separate; HTTPS uses the mandatory TLS policy. Paused during full HTTPS capture.",
+      "egress": [
+        {
+          "toFQDNs": [
+            {
+              "matchName": "akingscote.co.uk"
+            }
+          ],
+          "toPorts": [
+            {
+              "ports": [
+                {
+                  "port": "80",
+                  "protocol": "TCP"
+                }
+              ],
+              "rules": {
+                "http": [
+                  {
+                    "host": "^akingscote\\.co\\.uk(?::80)?$"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "endpointSelector": {
+        "matchExpressions": [
+          {
+            "key": "k8s:io.kubernetes.pod.namespace",
+            "operator": "Exists"
+          },
+          {
+            "key": "k8s:io.kubernetes.pod.namespace",
+            "operator": "NotIn",
+            "values": [
+              "kube-system",
+              "kube-public",
+              "kube-node-lease",
+              "cilium-secrets",
+              "kyverno",
+              "straightjacket-system",
+              "straightjacket-runtime",
+              "straightjacket-processing"
+            ]
+          },
+          {
+            "key": "k8s:straightjacket.dev/body-capture",
+            "operator": "DoesNotExist"
+          }
+        ]
+      }
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "ciliumclusterwidenetworkpolicy-sj-profile-external-http-71b64eb7a81d26fc9ccf",
+  "name": "CiliumClusterwideNetworkPolicy//sj-profile-external-http",
+  "semantic_version": "0.0.2",
+  "updated_at": "2026-11-23T10:39:57.864154+00:00",
+  "version": 2
+}

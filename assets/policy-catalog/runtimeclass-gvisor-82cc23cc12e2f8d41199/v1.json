@@ -1,0 +1,29 @@
+{
+  "content_digest": "e5677a9e9c36719e91c7b3a329f616df3d2a64cf1ea10ad6e92674ebf0f2c568",
+  "document": {
+    "apiVersion": "node.k8s.io/v1",
+    "handler": "runsc",
+    "kind": "RuntimeClass",
+    "metadata": {
+      "name": "gvisor"
+    },
+    "overhead": {
+      "podFixed": {
+        "cpu": "50m",
+        "memory": "64Mi"
+      }
+    },
+    "scheduling": {
+      "nodeSelector": {
+        "agentpool": "workloads",
+        "straightjacket.dev.node-restriction.kubernetes.io/gvisor-ready": "true"
+      }
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "runtimeclass-gvisor-82cc23cc12e2f8d41199",
+  "name": "RuntimeClass//gvisor",
+  "semantic_version": "0.0.1",
+  "updated_at": "2026-11-18T17:56:42.686950+00:00",
+  "version": 1
+}

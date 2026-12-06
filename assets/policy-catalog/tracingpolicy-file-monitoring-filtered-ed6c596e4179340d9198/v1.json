@@ -1,0 +1,274 @@
+{
+  "content_digest": "25f13bb4c9faf5f5cc3386bd273bb9868e33955a15aa8897dc31733fb6c2b372",
+  "document": {
+    "apiVersion": "cilium.io/v1alpha1",
+    "kind": "TracingPolicy",
+    "metadata": {
+      "name": "file-monitoring-filtered"
+    },
+    "spec": {
+      "kprobes": [
+        {
+          "args": [
+            {
+              "index": 0,
+              "type": "file"
+            },
+            {
+              "index": 1,
+              "type": "int"
+            }
+          ],
+          "call": "security_file_permission",
+          "return": true,
+          "returnArg": {
+            "index": 0,
+            "type": "int"
+          },
+          "returnArgAction": "Post",
+          "selectors": [
+            {
+              "matchArgs": [
+                {
+                  "index": 0,
+                  "operator": "Prefix",
+                  "values": [
+                    "/boot",
+                    "/root/.ssh",
+                    "/etc/shadow",
+                    "/etc/profile",
+                    "/etc/sudoers",
+                    "/etc/pam.conf",
+                    "/etc/bashrc",
+                    "/etc/csh.cshrc",
+                    "/etc/csh.login"
+                  ]
+                },
+                {
+                  "index": 1,
+                  "operator": "Equal",
+                  "values": [
+                    "4"
+                  ]
+                }
+              ]
+            },
+            {
+              "matchArgs": [
+                {
+                  "index": 0,
+                  "operator": "Postfix",
+                  "values": [
+                    ".bashrc",
+                    ".bash_profile",
+                    ".bash_login",
+                    ".bash_logout",
+                    ".cshrc",
+                    ".cshdirs",
+                    ".profile",
+                    ".login",
+                    ".logout",
+                    ".history"
+                  ]
+                },
+                {
+                  "index": 1,
+                  "operator": "Equal",
+                  "values": [
+                    "4"
+                  ]
+                }
+              ]
+            },
+            {
+              "matchArgs": [
+                {
+                  "index": 0,
+                  "operator": "Prefix",
+                  "values": [
+                    "/etc",
+                    "/boot",
+                    "/lib",
+                    "/lib64",
+                    "/bin",
+                    "/usr/lib",
+                    "/usr/local/lib",
+                    "/usr/local/sbin",
+                    "/usr/local/bin",
+                    "/usr/bin",
+                    "/usr/sbin",
+                    "/var/log",
+                    "/dev/log",
+                    "/root/.ssh"
+                  ]
+                },
+                {
+                  "index": 1,
+                  "operator": "Equal",
+                  "values": [
+                    "2"
+                  ]
+                }
+              ]
+            }
+          ],
+          "syscall": false
+        },
+        {
+          "args": [
+            {
+              "index": 0,
+              "type": "file"
+            },
+            {
+              "index": 1,
+              "type": "uint32"
+            },
+            {
+              "index": 2,
+              "type": "uint32"
+            }
+          ],
+          "call": "security_mmap_file",
+          "return": true,
+          "returnArg": {
+            "index": 0,
+            "type": "int"
+          },
+          "returnArgAction": "Post",
+          "selectors": [
+            {
+              "matchArgs": [
+                {
+                  "index": 0,
+                  "operator": "Prefix",
+                  "values": [
+                    "/boot",
+                    "/root/.ssh",
+                    "/etc/shadow",
+                    "/etc/sudoers",
+                    "/etc/pam.conf",
+                    "/etc/profile",
+                    "/etc/bashrc",
+                    "/etc/csh.cshrc",
+                    "/etc/csh.login",
+                    ".bashrc",
+                    ".bash_profile",
+                    ".bash_login",
+                    ".bash_logout",
+                    ".cshrc",
+                    ".cshdirs",
+                    ".profile",
+                    ".login",
+                    ".logout",
+                    ".history"
+                  ]
+                },
+                {
+                  "index": 1,
+                  "operator": "Equal",
+                  "values": [
+                    "1"
+                  ]
+                },
+                {
+                  "index": 2,
+                  "operator": "Mask",
+                  "values": [
+                    "1"
+                  ]
+                }
+              ]
+            },
+            {
+              "matchArgs": [
+                {
+                  "index": 0,
+                  "operator": "Prefix",
+                  "values": [
+                    "/etc",
+                    "/boot",
+                    "/lib",
+                    "/lib64",
+                    "/bin",
+                    "/usr/lib",
+                    "/usr/local/lib",
+                    "/usr/local/sbin",
+                    "/usr/local/bin",
+                    "/usr/bin",
+                    "/usr/sbin",
+                    "/var/log",
+                    "/dev/log",
+                    "/root/.ssh"
+                  ]
+                },
+                {
+                  "index": 1,
+                  "operator": "Mask",
+                  "values": [
+                    "2"
+                  ]
+                },
+                {
+                  "index": 2,
+                  "operator": "Mask",
+                  "values": [
+                    "1"
+                  ]
+                }
+              ]
+            }
+          ],
+          "syscall": false
+        },
+        {
+          "args": [
+            {
+              "index": 0,
+              "type": "path"
+            }
+          ],
+          "call": "security_path_truncate",
+          "return": true,
+          "returnArg": {
+            "index": 0,
+            "type": "int"
+          },
+          "returnArgAction": "Post",
+          "selectors": [
+            {
+              "matchArgs": [
+                {
+                  "index": 0,
+                  "operator": "Prefix",
+                  "values": [
+                    "/etc",
+                    "/boot",
+                    "/lib",
+                    "/lib64",
+                    "/usr/lib",
+                    "/usr/local/lib",
+                    "/usr/local/sbin",
+                    "/usr/local/bin",
+                    "/usr/bin",
+                    "/usr/sbin",
+                    "/var/log",
+                    "/dev/log",
+                    "/root/.ssh"
+                  ]
+                }
+              ]
+            }
+          ],
+          "syscall": false
+        }
+      ]
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "tracingpolicy-file-monitoring-filtered-ed6c596e4179340d9198",
+  "name": "TracingPolicy//file-monitoring-filtered",
+  "semantic_version": "0.0.1",
+  "updated_at": "2026-11-18T17:56:43.313208+00:00",
+  "version": 1
+}

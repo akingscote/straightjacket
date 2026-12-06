@@ -1,0 +1,22 @@
+{
+  "content_digest": "ced253e9080314f51f566753dae58a6d451d234497603f2d55f359ba8f81c5f0",
+  "document": {
+    "apiVersion": "admissionregistration.k8s.io/v1",
+    "kind": "ValidatingAdmissionPolicyBinding",
+    "metadata": {
+      "name": "straightjacket-workload-trust"
+    },
+    "spec": {
+      "policyName": "straightjacket-workload-trust",
+      "validationActions": [
+        "Deny"
+      ]
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "validatingadmissionpolicybinding-straightjacket-workload-trust-f76658f6fed7fdb787a1",
+  "name": "ValidatingAdmissionPolicyBinding//straightjacket-workload-trust",
+  "semantic_version": "0.0.1",
+  "updated_at": "2026-11-18T17:56:43.009190+00:00",
+  "version": 1
+}

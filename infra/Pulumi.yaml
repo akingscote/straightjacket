@@ -1,0 +1,6 @@
+name: straightjacket
+description: Ephemeral AKS, Cilium, Tetragon and Sentinel lab
+runtime:
+  name: python
+  options:
+    virtualenv: ../.venv

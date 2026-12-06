@@ -1,0 +1,13 @@
+[project]
+name = "straightjacket-profiles"
+version = "0.1.0"
+description = "Native-service policy validation shared by Straightjacket deployment and companion"
+requires-python = ">=3.12"
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/straightjacket_profiles"]

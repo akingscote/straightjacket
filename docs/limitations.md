@@ -1,0 +1,26 @@
+# Scope and limitations
+
+**This is an experimental infrastructure concept, not a production platform.**
+It is intended for disposable evaluation labs, not real or sensitive workloads.
+There are no support, availability, containment or complete-observation guarantees.
+
+| Area | Current boundary |
+| --- | --- |
+| Isolation | gVisor plus policy; not protection against a cluster administrator or compromised host |
+| Application compatibility | Compatible Linux containers; restricted execution, gVisor and trust-store constraints still apply |
+| TLS | Fixed-SAN inspection certificates and reviewed HTTP paths, not dynamic signing or universal TLS decryption |
+| Credentials | Optional exact-scope injection; safe simultaneous independent named bindings remain work |
+| Observation | Sources have distinct hooks, limits and gaps; core zero-loss/startup capture is not implemented |
+| Pause | Whole-Pod and indefinite; does not undo requests or remote actions already sent |
+| Snapshots | Sensitive runtime state/memory; not a complete disk export, generic process dump or restore product |
+| Processing | Separate explicit deployment; deterministic human review, not automatic benign release |
+| Scaling | Node autoscaling, not service HA or automatic application replication |
+| Local apps | Trusted localhost, not authenticated multi-user services |
+
+Detection is retrospective even when fast. Strong preventive policy does not
+establish that a processing system will catch every harmful action before damage.
+Do not treat a recording, successful mock test or Ready Pod as that proof.
+
+For concrete remaining work, see the
+[roadmap and capability gaps](roadmap.md)
+and [strict telemetry design](strict-telemetry.md).

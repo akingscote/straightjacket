@@ -1,0 +1,94 @@
+{
+  "content_digest": "514acdfbc11b1ccf80604a8e45f19dabec8cf76942f4d94e9467d0d3fada68c3",
+  "document": {
+    "apiVersion": "cilium.io/v2",
+    "kind": "CiliumNetworkPolicy",
+    "metadata": {
+      "name": "dns-https-allowlist",
+      "namespace": "workloads"
+    },
+    "spec": {
+      "egress": [
+        {
+          "toEndpoints": [
+            {
+              "matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": "kube-system",
+                "k8s:k8s-app": "kube-dns"
+              }
+            }
+          ],
+          "toPorts": [
+            {
+              "ports": [
+                {
+                  "port": "53",
+                  "protocol": "UDP"
+                },
+                {
+                  "port": "53",
+                  "protocol": "TCP"
+                }
+              ],
+              "rules": {
+                "dns": [
+                  {
+                    "matchName": "akingscote.co.uk"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "toFQDNs": [
+            {
+              "matchName": "akingscote.co.uk"
+            }
+          ],
+          "toPorts": [
+            {
+              "originatingTLS": {
+                "secret": {
+                  "name": "lab-origin-trust",
+                  "namespace": "straightjacket-system"
+                }
+              },
+              "ports": [
+                {
+                  "port": "443",
+                  "protocol": "TCP"
+                }
+              ],
+              "rules": {
+                "http": [
+                  {
+                    "host": "^akingscote\\.co\\.uk(?::443)?$"
+                  }
+                ]
+              },
+              "serverNames": [
+                "akingscote.co.uk"
+              ],
+              "terminatingTLS": {
+                "secret": {
+                  "name": "lab-proxy-tls",
+                  "namespace": "straightjacket-system"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "endpointSelector": {
+        "matchLabels": {}
+      }
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "ciliumnetworkpolicy-dns-https-allowlist-66d097e3b76db66d0bb1",
+  "name": "CiliumNetworkPolicy/workloads/dns-https-allowlist",
+  "semantic_version": "0.0.1",
+  "updated_at": "2026-11-18T17:56:43.133873+00:00",
+  "version": 1
+}

@@ -1,0 +1,34 @@
+crds:
+  enabled: false
+deployment:
+  replicas: 1
+  pod:
+    nodeSelector:
+      agentpool: system
+    tolerations:
+      - key: CriticalAddonsOnly
+        operator: Exists
+        effect: NoSchedule
+  envoyGateway:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+certgen:
+  job:
+    pod:
+      nodeSelector:
+        agentpool: system
+      tolerations:
+        - key: CriticalAddonsOnly
+          operator: Exists
+          effect: NoSchedule
+config:
+  envoyGateway:
+    extensionApis:
+      enableBackend: true
+    provider:
+      type: Kubernetes

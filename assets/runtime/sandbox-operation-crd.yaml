@@ -1,0 +1,106 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: sandboxoperations.sandbox.straightjacket.dev
+  annotations:
+    sandbox.straightjacket.dev/coordination-protocol: "1"
+spec:
+  group: sandbox.straightjacket.dev
+  scope: Namespaced
+  names:
+    plural: sandboxoperations
+    singular: sandboxoperation
+    kind: SandboxOperation
+    shortNames:
+      - sbop
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Action
+          type: string
+          jsonPath: .spec.action
+        - name: Pod
+          type: string
+          jsonPath: .spec.podName
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [podName, podUID, action]
+              x-kubernetes-validations:
+                - rule: self == oldSelf
+                  message: SandboxOperation spec is immutable; create a new operation.
+                - rule: "!has(self.coordination) || self.action != 'snapshot'"
+                  message: Coordination supports pause and named-hold resume, not snapshot.
+                - rule: "!has(self.coordination) || (self.action == 'resume' ? has(self.coordination.releaseHoldID) : !has(self.coordination.releaseHoldID))"
+                  message: releaseHoldID is required only for coordinated resume.
+              properties:
+                podName:
+                  type: string
+                  minLength: 1
+                  maxLength: 253
+                podUID:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                action:
+                  type: string
+                  enum: [pause, resume, snapshot]
+                coordination:
+                  type: object
+                  required:
+                    - protocolVersion
+                    - controlUID
+                    - bindingGeneration
+                    - expectedRevision
+                    - decisionID
+                    - incidentID
+                    - requestedBy
+                  properties:
+                    protocolVersion:
+                      type: integer
+                      enum: [1]
+                    controlUID:
+                      type: string
+                      minLength: 1
+                      maxLength: 100
+                    bindingGeneration:
+                      type: integer
+                      minimum: 1
+                      maximum: 9007199254740991
+                    expectedRevision:
+                      type: integer
+                      minimum: 1
+                      maximum: 9007199254740991
+                    decisionID:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    incidentID:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    requestedBy:
+                      type: string
+                      minLength: 1
+                      maxLength: 256
+                    releaseHoldID:
+                      type: string
+                      minLength: 1
+                      maxLength: 100
+            status:
+              type: object
+              x-kubernetes-preserve-unknown-fields: true

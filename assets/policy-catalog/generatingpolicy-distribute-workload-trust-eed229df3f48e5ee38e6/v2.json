@@ -1,0 +1,69 @@
+{
+  "content_digest": "df1362429a661f3926e48e940de4d3900fdce3045955a45561b5a4a78c7a5147",
+  "document": {
+    "apiVersion": "policies.kyverno.io/v1",
+    "kind": "GeneratingPolicy",
+    "metadata": {
+      "name": "distribute-workload-trust"
+    },
+    "spec": {
+      "evaluation": {
+        "generateExisting": {
+          "enabled": true
+        },
+        "orphanDownstreamOnPolicyDelete": {
+          "enabled": false
+        },
+        "synchronize": {
+          "enabled": true
+        }
+      },
+      "generate": [
+        {
+          "expression": "!(variables.targetNamespace in [\"kube-system\", \"kube-public\", \"kube-node-lease\", \"cilium-secrets\", \"kyverno\", \"straightjacket-system\", \"straightjacket-runtime\", \"straightjacket-processing\"]) && generator.Apply(variables.targetNamespace, [variables.source])"
+        }
+      ],
+      "matchConditions": [
+        {
+          "expression": "!(object.metadata.name in [\"kube-system\", \"kube-public\", \"kube-node-lease\", \"cilium-secrets\", \"kyverno\", \"straightjacket-system\", \"straightjacket-runtime\", \"straightjacket-processing\"])",
+          "name": "non-system-namespace"
+        }
+      ],
+      "matchConstraints": {
+        "resourceRules": [
+          {
+            "apiGroups": [
+              ""
+            ],
+            "apiVersions": [
+              "v1"
+            ],
+            "operations": [
+              "CREATE",
+              "UPDATE"
+            ],
+            "resources": [
+              "namespaces"
+            ]
+          }
+        ]
+      },
+      "variables": [
+        {
+          "expression": "object.metadata.name",
+          "name": "targetNamespace"
+        },
+        {
+          "expression": "resource.Get(\"v1\", \"configmaps\", \"straightjacket-system\", \"straightjacket-workload-trust\")",
+          "name": "source"
+        }
+      ]
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "generatingpolicy-distribute-workload-trust-eed229df3f48e5ee38e6",
+  "name": "GeneratingPolicy//distribute-workload-trust",
+  "semantic_version": "0.0.2",
+  "updated_at": "2026-11-23T10:39:57.826750+00:00",
+  "version": 2
+}

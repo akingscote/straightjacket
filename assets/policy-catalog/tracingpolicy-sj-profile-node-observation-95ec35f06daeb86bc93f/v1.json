@@ -1,0 +1,74 @@
+{
+  "content_digest": "0fd98bda40a1d649cf8acd9d6d24e90b0b88938489f528ff1249fb8ddca4178c",
+  "document": {
+    "apiVersion": "cilium.io/v1alpha1",
+    "kind": "TracingPolicy",
+    "metadata": {
+      "annotations": {
+        "straightjacket.dev/purpose": "Development node/host metadata observation; no enforcement"
+      },
+      "name": "sj-profile-node-observation"
+    },
+    "spec": {
+      "kprobes": [
+        {
+          "args": [
+            {
+              "index": 0,
+              "type": "file"
+            }
+          ],
+          "call": "security_file_open",
+          "selectors": [
+            {
+              "matchActions": [
+                {
+                  "action": "Post"
+                }
+              ],
+              "matchArgs": [
+                {
+                  "index": 0,
+                  "operator": "Prefix",
+                  "values": [
+                    "/etc/",
+                    "/usr/bin/",
+                    "/usr/sbin/",
+                    "/tmp/",
+                    "/var/log/"
+                  ]
+                }
+              ]
+            }
+          ],
+          "syscall": false
+        },
+        {
+          "args": [
+            {
+              "index": 0,
+              "type": "sock"
+            }
+          ],
+          "call": "tcp_connect",
+          "selectors": [
+            {
+              "matchActions": [
+                {
+                  "action": "Post"
+                }
+              ]
+            }
+          ],
+          "syscall": false
+        }
+      ]
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "tracingpolicy-sj-profile-node-observation-95ec35f06daeb86bc93f",
+  "name": "TracingPolicy//sj-profile-node-observation",
+  "semantic_version": "0.0.1",
+  "updated_at": "2026-11-26T13:45:25.961821+00:00",
+  "version": 1
+}

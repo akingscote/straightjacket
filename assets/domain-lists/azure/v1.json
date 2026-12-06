@@ -1,0 +1,21 @@
+{
+  "description": "Broad public management, identity and hosting examples, not an exhaustive Azure inventory. Wildcards include other tenants' resources; DNS allowance is not a trust or authorization decision.",
+  "domains": [
+    "management.azure.com",
+    "login.microsoftonline.com",
+    "graph.microsoft.com",
+    "*.azure.com",
+    "*.azure.net",
+    "*.azureedge.net",
+    "*.core.windows.net",
+    "*.azurewebsites.net"
+  ],
+  "id": "azure",
+  "name": "Azure",
+  "references": [
+    "https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/control-plane-and-data-plane",
+    "https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow"
+  ],
+  "updated_at": "2026-11-18T14:34:04.613685+00:00",
+  "version": 1
+}

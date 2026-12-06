@@ -1,0 +1,14 @@
+[
+  "product_owner",
+  "architect",
+  "api_designer",
+  "backend_developer",
+  "frontend_developer",
+  "test_engineer",
+  "security_reviewer",
+  "accessibility_reviewer",
+  "performance_reviewer",
+  "reliability_reviewer",
+  "documentation_writer",
+  "release_reviewer"
+]

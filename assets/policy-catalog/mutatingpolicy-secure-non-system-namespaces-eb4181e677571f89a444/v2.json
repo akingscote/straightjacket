@@ -1,0 +1,66 @@
+{
+  "content_digest": "3d2f64bcb8f154e546daaea17cab0841d4b8f960838f5b75e647ac65df7e39b4",
+  "document": {
+    "apiVersion": "policies.kyverno.io/v1",
+    "kind": "MutatingPolicy",
+    "metadata": {
+      "name": "secure-non-system-namespaces"
+    },
+    "spec": {
+      "evaluation": {
+        "admission": {
+          "enabled": true
+        },
+        "mutateExisting": {
+          "enabled": true
+        }
+      },
+      "failurePolicy": "Fail",
+      "matchConditions": [
+        {
+          "expression": "!(object.metadata.name in [\"kube-system\", \"kube-public\", \"kube-node-lease\", \"cilium-secrets\", \"kyverno\", \"straightjacket-system\", \"straightjacket-runtime\", \"straightjacket-processing\"])",
+          "name": "non-system-namespace"
+        }
+      ],
+      "matchConstraints": {
+        "resourceRules": [
+          {
+            "apiGroups": [
+              ""
+            ],
+            "apiVersions": [
+              "v1"
+            ],
+            "operations": [
+              "CREATE",
+              "UPDATE"
+            ],
+            "resources": [
+              "namespaces"
+            ]
+          }
+        ]
+      },
+      "mutations": [
+        {
+          "jsonPatch": {
+            "expression": "has(object.metadata.labels) ? [JSONPatch{op: \"add\", path: \"/metadata/labels/pod-security.kubernetes.io~1enforce\", value: \"restricted\"}] : [JSONPatch{op: \"add\", path: \"/metadata/labels\", value: {\"pod-security.kubernetes.io/enforce\": \"restricted\"}}]"
+          },
+          "patchType": "JSONPatch"
+        }
+      ],
+      "targetMatchConditions": [
+        {
+          "expression": "!(object.metadata.name in [\"kube-system\", \"kube-public\", \"kube-node-lease\", \"cilium-secrets\", \"kyverno\", \"straightjacket-system\", \"straightjacket-runtime\", \"straightjacket-processing\"])",
+          "name": "non-system-target"
+        }
+      ]
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "mutatingpolicy-secure-non-system-namespaces-eb4181e677571f89a444",
+  "name": "MutatingPolicy//secure-non-system-namespaces",
+  "semantic_version": "0.0.2",
+  "updated_at": "2026-11-23T10:39:57.806082+00:00",
+  "version": 2
+}

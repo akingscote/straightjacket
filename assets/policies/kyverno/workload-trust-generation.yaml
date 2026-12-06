@@ -1,0 +1,31 @@
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: distribute-workload-trust
+spec:
+  evaluation:
+    generateExisting:
+      enabled: true
+    synchronize:
+      enabled: true
+    orphanDownstreamOnPolicyDelete:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+  matchConditions:
+    - name: non-system-namespace
+      expression: >-
+        !(object.metadata.name in ["kube-system", "kube-public", "kube-node-lease", "cilium-secrets", "kyverno", "straightjacket-system", "straightjacket-runtime", "straightjacket-processing"])
+  variables:
+    - name: targetNamespace
+      expression: object.metadata.name
+    - name: source
+      expression: resource.Get("v1", "configmaps", "straightjacket-system", "straightjacket-workload-trust")
+  generate:
+    - expression: >-
+        !(variables.targetNamespace in ["kube-system", "kube-public", "kube-node-lease", "cilium-secrets", "kyverno", "straightjacket-system", "straightjacket-runtime", "straightjacket-processing"]) &&
+        generator.Apply(variables.targetNamespace, [variables.source])

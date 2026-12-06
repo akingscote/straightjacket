@@ -1,0 +1,11 @@
+{
+  "signing": {
+    "default": {"expiry": "2160h"},
+    "profiles": {
+      "proxy": {
+        "expiry": "2160h",
+        "usages": ["signing", "server auth"]
+      }
+    }
+  }
+}

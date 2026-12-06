@@ -1,0 +1,11 @@
+{
+  "description": "Repository example. The development profile pins version 1; customize the profile to use a newer version.",
+  "domains": [
+    "akingscote.co.uk"
+  ],
+  "id": "lab",
+  "name": "Lab baseline",
+  "references": [],
+  "updated_at": "2026-11-18T14:34:04.607048+00:00",
+  "version": 1
+}

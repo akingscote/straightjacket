@@ -1,0 +1,47 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: scoped-egress-test
+  namespace: payments
+  annotations:
+    straightjacket.dev/egress-scope: v1
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app: demo
+      k8s:straightjacket.dev/egress-scope: restricted
+    matchExpressions:
+      - key: k8s:straightjacket.dev/body-capture
+        operator: DoesNotExist
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchName: api.example.com
+    - toFQDNs:
+        - matchName: api.example.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames: [api.example.com]
+          terminatingTLS:
+            secret:
+              namespace: straightjacket-system
+              name: lab-proxy-tls
+          originatingTLS:
+            secret:
+              namespace: straightjacket-system
+              name: lab-origin-trust
+          rules:
+            http:
+              - host: "^api\\.example\\.com(?::443)?$"

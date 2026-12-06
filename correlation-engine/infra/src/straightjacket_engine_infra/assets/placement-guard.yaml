@@ -1,0 +1,79 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: engine-processing-placement
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, pods/ephemeralcontainers, replicationcontrollers]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, statefulsets, daemonsets, replicasets]
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [jobs, cronjobs]
+  matchConditions:
+    - name: not-managed-platform
+      expression: >-
+        !(request.namespace in ["kube-system", "kube-public", "kube-node-lease",
+        "calico-system", "tigera-operator"])
+  variables:
+    - name: podSpec
+      expression: >-
+        request.kind.kind == "Pod" ? object.spec :
+        request.kind.kind == "CronJob" ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+    - name: podMetadata
+      expression: >-
+        request.kind.kind == "Pod" ? object.metadata :
+        request.kind.kind == "CronJob" ? object.spec.jobTemplate.spec.template.metadata :
+        object.spec.template.metadata
+    - name: identities
+      expression: >-
+        ["engine-ingress", "engine-coordinator", "engine-outbox", "engine-judge",
+        "engine-query", "engine-operator", "engine-bridge", "engine-replay", "engine-reader",
+        "engine-bootstrap", "engine-actions", "kafka", "flink", "postgres", "clickhouse", "grafana"]
+  validations:
+    - message: This dedicated cluster accepts user workloads only in its restricted engine namespace.
+      expression: >-
+        request.namespace == "straightjacket-processing" && namespaceObject != null &&
+        has(namespaceObject.metadata.labels) &&
+        "pod-security.kubernetes.io/enforce" in namespaceObject.metadata.labels &&
+        namespaceObject.metadata.labels["pod-security.kubernetes.io/enforce"] == "restricted"
+    - message: Engine Pods need an approved ServiceAccount and matching exact app label.
+      expression: >-
+        has(variables.podSpec.serviceAccountName) &&
+        variables.podSpec.serviceAccountName in variables.identities &&
+        has(variables.podMetadata.labels) && "app" in variables.podMetadata.labels &&
+        variables.podMetadata.labels["app"] == variables.podSpec.serviceAccountName
+    - message: Engine Pods must select the processing User pool.
+      expression: >-
+        has(variables.podSpec.nodeSelector) && "agentpool" in variables.podSpec.nodeSelector &&
+        variables.podSpec.nodeSelector.agentpool == "processing" &&
+        (!("kubernetes.azure.com/agentpool" in variables.podSpec.nodeSelector) ||
+        variables.podSpec.nodeSelector["kubernetes.azure.com/agentpool"] == "processing")
+    - message: Engine Pods need the exact processing taint toleration, not a keyless exemption.
+      expression: >-
+        has(variables.podSpec.tolerations) &&
+        variables.podSpec.tolerations.exists(t, has(t.key) && t.key == "straightjacket.dev/processing" &&
+        (!has(t.operator) || t.operator == "Equal") && has(t.value) && t.value == "true" &&
+        has(t.effect) && t.effect == "NoSchedule") &&
+        variables.podSpec.tolerations.all(t, has(t.key) && t.key != "")
+    - message: Engine Pods cannot prebind to nodes or select an alternate runtime.
+      expression: >-
+        (!has(variables.podSpec.runtimeClassName) || variables.podSpec.runtimeClassName == "") &&
+        (!has(variables.podSpec.nodeName) || variables.podSpec.nodeName == "" ||
+        (request.operation == "UPDATE" && request.kind.kind == "Pod" && oldObject != null &&
+        has(dyn(oldObject).spec.nodeName) && dyn(oldObject).spec.nodeName == variables.podSpec.nodeName))
+    - message: Engine Pods cannot use host networking, host namespaces or host paths.
+      expression: >-
+        (!has(variables.podSpec.hostNetwork) || !variables.podSpec.hostNetwork) &&
+        (!has(variables.podSpec.hostPID) || !variables.podSpec.hostPID) &&
+        (!has(variables.podSpec.hostIPC) || !variables.podSpec.hostIPC) &&
+        (!has(variables.podSpec.volumes) || variables.podSpec.volumes.all(v, !has(v.hostPath)))

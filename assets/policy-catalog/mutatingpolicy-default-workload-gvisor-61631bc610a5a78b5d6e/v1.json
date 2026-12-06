@@ -1,0 +1,122 @@
+{
+  "content_digest": "3116edbbe715821e393c4269f296ce4f6882099fa6d2ae39a8cb76018dba7cba",
+  "document": {
+    "apiVersion": "policies.kyverno.io/v1",
+    "kind": "MutatingPolicy",
+    "metadata": {
+      "annotations": {
+        "policies.kyverno.io/title": "Default workload pods to gVisor"
+      },
+      "name": "default-workload-gvisor"
+    },
+    "spec": {
+      "evaluation": {
+        "admission": {
+          "enabled": true
+        },
+        "mutateExisting": {
+          "enabled": false
+        }
+      },
+      "failurePolicy": "Fail",
+      "matchConstraints": {
+        "namespaceSelector": {
+          "matchExpressions": [
+            {
+              "key": "kubernetes.io/metadata.name",
+              "operator": "NotIn",
+              "values": [
+                "kube-system",
+                "kube-public",
+                "kube-node-lease",
+                "cilium-secrets",
+                "kyverno",
+                "straightjacket-system",
+                "straightjacket-runtime"
+              ]
+            }
+          ]
+        },
+        "resourceRules": [
+          {
+            "apiGroups": [
+              ""
+            ],
+            "apiVersions": [
+              "v1"
+            ],
+            "operations": [
+              "CREATE",
+              "UPDATE"
+            ],
+            "resources": [
+              "pods",
+              "replicationcontrollers"
+            ]
+          },
+          {
+            "apiGroups": [
+              "apps"
+            ],
+            "apiVersions": [
+              "v1"
+            ],
+            "operations": [
+              "CREATE",
+              "UPDATE"
+            ],
+            "resources": [
+              "deployments",
+              "statefulsets",
+              "daemonsets",
+              "replicasets"
+            ]
+          },
+          {
+            "apiGroups": [
+              "batch"
+            ],
+            "apiVersions": [
+              "v1"
+            ],
+            "operations": [
+              "CREATE",
+              "UPDATE"
+            ],
+            "resources": [
+              "jobs",
+              "cronjobs"
+            ]
+          }
+        ]
+      },
+      "mutations": [
+        {
+          "jsonPatch": {
+            "expression": "(has(variables.podSpec.runtimeClassName) ? [] : [JSONPatch{op: \"add\", path: variables.podSpecPath + \"/runtimeClassName\", value: \"gvisor\"}]) + (!has(variables.podSpec.nodeSelector) ? [JSONPatch{op: \"add\", path: variables.podSpecPath + \"/nodeSelector\", value: {\"agentpool\": \"workloads\"}}] : !(\"agentpool\" in variables.podSpec.nodeSelector) ? [JSONPatch{op: \"add\", path: variables.podSpecPath + \"/nodeSelector/agentpool\", value: \"workloads\"}] : [])"
+          },
+          "patchType": "JSONPatch"
+        }
+      ],
+      "variables": [
+        {
+          "expression": "request.kind.kind == \"Pod\" ? object.spec : request.kind.kind == \"CronJob\" ? object.spec.jobTemplate.spec.template.spec : object.spec.template.spec",
+          "name": "podSpec"
+        },
+        {
+          "expression": "request.kind.kind == \"Pod\" ? \"/spec\" : request.kind.kind == \"CronJob\" ? \"/spec/jobTemplate/spec/template/spec\" : \"/spec/template/spec\"",
+          "name": "podSpecPath"
+        }
+      ],
+      "webhookConfiguration": {
+        "timeoutSeconds": 10
+      }
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "mutatingpolicy-default-workload-gvisor-61631bc610a5a78b5d6e",
+  "name": "MutatingPolicy//default-workload-gvisor",
+  "semantic_version": "0.0.1",
+  "updated_at": "2026-11-18T17:56:42.624645+00:00",
+  "version": 1
+}

@@ -1,0 +1,13 @@
+{
+  "description": "Standard API endpoint. ChatGPT web, Realtime media and external tool/file URLs may need additional reviewed domains.",
+  "domains": [
+    "api.openai.com"
+  ],
+  "id": "openai",
+  "name": "OpenAI",
+  "references": [
+    "https://developers.openai.com/api/reference/overview"
+  ],
+  "updated_at": "2026-11-18T14:34:04.640830+00:00",
+  "version": 1
+}

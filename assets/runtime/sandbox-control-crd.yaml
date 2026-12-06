@@ -1,0 +1,126 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: sandboxcontrols.sandbox.straightjacket.dev
+  annotations:
+    sandbox.straightjacket.dev/coordination-protocol: "1"
+spec:
+  group: sandbox.straightjacket.dev
+  scope: Namespaced
+  names:
+    plural: sandboxcontrols
+    singular: sandboxcontrol
+    kind: SandboxControl
+    shortNames: [sbctl]
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Pod
+          type: string
+          jsonPath: .spec.podName
+        - name: Revision
+          type: integer
+          jsonPath: .status.revision
+        - name: Ownership
+          type: string
+          jsonPath: .status.ownership
+        - name: Runtime
+          type: string
+          jsonPath: .status.runtime.state
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [podName, podUID]
+              x-kubernetes-validations:
+                - rule: self == oldSelf
+                  message: SandboxControl Pod identity is immutable.
+              properties:
+                podName:
+                  type: string
+                  minLength: 1
+                  maxLength: 253
+                podUID:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+            status:
+              type: object
+              required: [protocolVersion, bindingGeneration, revision, nodeName, sandboxID, ownership, runtime, holds, decisions]
+              x-kubernetes-validations:
+                - rule: self.revision >= oldSelf.revision
+                  message: Ownership revisions cannot decrease.
+                - rule: (self.holds == oldSelf.holds && self.ownership == oldSelf.ownership) || self.revision > oldSelf.revision
+                  message: Hold and ownership changes require a new revision.
+                - rule: self.bindingGeneration == oldSelf.bindingGeneration && self.nodeName == oldSelf.nodeName && self.sandboxID == oldSelf.sandboxID
+                  message: A replacement runtime requires fresh enrollment, not inherited authority.
+              properties:
+                protocolVersion:
+                  type: integer
+                  enum: [1]
+                bindingGeneration:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                revision:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                nodeName:
+                  type: string
+                  maxLength: 253
+                sandboxID:
+                  type: string
+                  pattern: "^[a-f0-9]{64}$"
+                ownership:
+                  type: string
+                  enum: [known, unknown]
+                runtime:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                holds:
+                  type: array
+                  maxItems: 128
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys: [id]
+                  items:
+                    type: object
+                    required: [id, kind, requestedBy, state]
+                    properties:
+                      id:
+                        type: string
+                        minLength: 1
+                        maxLength: 100
+                      kind:
+                        type: string
+                        enum: [coordinated, manual, unknown]
+                      requestedBy:
+                        type: string
+                        minLength: 1
+                        maxLength: 256
+                      state:
+                        type: string
+                        enum: [pending, active, releasing, unknown]
+                      decisionID:
+                        type: string
+                        maxLength: 128
+                      incidentID:
+                        type: string
+                        maxLength: 128
+                decisions:
+                  type: array
+                  maxItems: 256
+                  items:
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+                pendingAction:
+                  type: object
+                  nullable: true
+                  x-kubernetes-preserve-unknown-fields: true

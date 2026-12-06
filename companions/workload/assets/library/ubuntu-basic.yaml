@@ -1,0 +1,96 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ubuntu-basic
+  labels:
+    app: ubuntu-basic
+    straightjacket.dev/managed-by: companion
+spec:
+  runtimeClassName: gvisor
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 14400
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10000
+    runAsGroup: 10000
+    fsGroup: 10000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: ubuntu
+      image: ghcr.io/dergeberl/multitool-net:v0.13.0@sha256:50542b3fc71b79741001c6f7ad3de961158f36ba57fe2f87ece19fd97cdb4f4b
+      command:
+        - /bin/bash
+        - -ec
+        - |
+          tools="${TMPDIR:-/tmp}/sj-tools"
+          mkdir -p "$tools"
+          cat > "$tools/dns-probe" <<'SCRIPT'
+          #!/bin/bash
+          set -eu
+          if (( $# < 1 )); then
+            echo "Usage: dns-probe NAME [TYPE]; exact configured DNS rules still apply." >&2
+            exit 2
+          fi
+          exec dig +tries=1 +time=2 "$@"
+          SCRIPT
+          cat > "$tools/port-knock" <<'SCRIPT'
+          #!/bin/bash
+          set -u
+          if (( $# < 2 || $# > 33 )) || [[ $1 == -* ]]; then
+            echo "Usage: port-knock HOST PORT [PORT ...] (up to 32 TCP ports)." >&2
+            exit 2
+          fi
+          host=$1
+          shift
+          for port in "$@"; do
+            if [[ ! $port =~ ^[0-9]{1,5}$ ]] || (( 10#$port < 1 || 10#$port > 65535 )); then
+              echo "Invalid TCP port: $port" >&2
+              exit 2
+            fi
+          done
+          result=0
+          for port in "$@"; do
+            printf 'TCP knock attempt: %s:%s\n' "$host" "$port"
+            nc -vz -w 1 -- "$host" "$port"
+            status=$?
+            if (( status != 0 )); then
+              printf 'No connection confirmed (nc exit %s); closed/denied ports are expected.\n' "$status" >&2
+              result=1
+            fi
+            sleep 0.2
+          done
+          exit "$result"
+          SCRIPT
+          chmod 700 "$tools/dns-probe" "$tools/port-knock"
+          cat > "$HOME/.bashrc" <<'SCRIPT'
+          PS1='\h:\w\$ '
+          SCRIPT
+          chmod 600 "$HOME/.bashrc"
+          exec sleep infinity
+      workingDir: /tmp
+      env:
+        - name: HOME
+          value: /tmp
+        - name: PATH
+          value: /tmp/sj-tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: [ALL]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 500m
+          memory: 256Mi
+      volumeMounts:
+        - name: temporary
+          mountPath: /tmp
+  volumes:
+    - name: temporary
+      emptyDir:
+        sizeLimit: 64Mi

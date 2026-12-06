@@ -1,0 +1,16 @@
+{
+  "name": "straightjacket-companion-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:css": "tailwindcss -i ./frontend/styles.css -o ./src/straightjacket_companion/static/style.css --minify && prettier --write ./src/straightjacket_companion/static/style.css",
+    "watch:css": "tailwindcss -i ./frontend/styles.css -o ./src/straightjacket_companion/static/style.css --watch",
+    "check:format": "prettier --check frontend/styles.css src/straightjacket_companion/static/*.js src/straightjacket_companion/static/index.html src/straightjacket_companion/static/style.css",
+    "format": "prettier --write frontend/styles.css src/straightjacket_companion/static/*.js src/straightjacket_companion/static/index.html"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "prettier": "3.10.1",
+    "tailwindcss": "4.3.5"
+  }
+}

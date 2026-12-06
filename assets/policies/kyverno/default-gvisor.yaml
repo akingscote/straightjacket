@@ -1,0 +1,56 @@
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: default-workload-gvisor
+  annotations:
+    policies.kyverno.io/title: Default workload pods to gVisor
+spec:
+  failurePolicy: Fail
+  evaluation:
+    admission:
+      enabled: true
+    mutateExisting:
+      enabled: false
+  webhookConfiguration:
+    timeoutSeconds: 10
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kube-public, kube-node-lease, cilium-secrets, kyverno, straightjacket-system, straightjacket-runtime, straightjacket-processing]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, replicationcontrollers]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments, statefulsets, daemonsets, replicasets]
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [jobs, cronjobs]
+  variables:
+    - name: podSpec
+      expression: >-
+        request.kind.kind == "Pod" ? object.spec :
+        request.kind.kind == "CronJob" ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+    - name: podSpecPath
+      expression: >-
+        request.kind.kind == "Pod" ? "/spec" :
+        request.kind.kind == "CronJob" ? "/spec/jobTemplate/spec/template/spec" :
+        "/spec/template/spec"
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          (has(variables.podSpec.runtimeClassName) ? [] :
+          [JSONPatch{op: "add", path: variables.podSpecPath + "/runtimeClassName", value: "gvisor"}])
+          +
+          (!has(variables.podSpec.nodeSelector) ?
+          [JSONPatch{op: "add", path: variables.podSpecPath + "/nodeSelector", value: {"agentpool": "workloads"}}] :
+          !("agentpool" in variables.podSpec.nodeSelector) ?
+          [JSONPatch{op: "add", path: variables.podSpecPath + "/nodeSelector/agentpool", value: "workloads"}] : [])

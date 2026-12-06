@@ -1,0 +1,68 @@
+# Native SecCheck points, not a workload syscall allow/deny policy.
+# The node agent supplies its owned Unix sink; subscribers cannot override it.
+profile: workload-observation
+policy: guest-activity
+trace_session:
+  name: Default
+  points:
+    - name: syscall/sysno/0/enter
+      context_fields: &context [time, group_id, thread_group_start_time, container_id, thread_id, task_start_time, credentials, cwd, process_name, parent_thread_group_id, is_exec_session]
+    - {name: syscall/sysno/0/exit, context_fields: *context}
+    - {name: syscall/sysno/1/enter, context_fields: *context}
+    - {name: syscall/sysno/1/exit, context_fields: *context}
+    - {name: syscall/sysno/2/enter, context_fields: *context}
+    - {name: syscall/sysno/2/exit, context_fields: *context}
+    - {name: syscall/sysno/3/enter, context_fields: *context}
+    - {name: syscall/sysno/3/exit, context_fields: *context}
+    - {name: syscall/sysno/17/enter, context_fields: *context}
+    - {name: syscall/sysno/17/exit, context_fields: *context}
+    - {name: syscall/sysno/18/enter, context_fields: *context}
+    - {name: syscall/sysno/18/exit, context_fields: *context}
+    - {name: syscall/sysno/19/enter, context_fields: *context}
+    - {name: syscall/sysno/19/exit, context_fields: *context}
+    - {name: syscall/sysno/20/enter, context_fields: *context}
+    - {name: syscall/sysno/20/exit, context_fields: *context}
+    - {name: syscall/sysno/41/enter, context_fields: *context}
+    - {name: syscall/sysno/41/exit, context_fields: *context}
+    - {name: syscall/sysno/42/enter, context_fields: *context}
+    - {name: syscall/sysno/42/exit, context_fields: *context}
+    - {name: syscall/sysno/43/enter, context_fields: *context}
+    - {name: syscall/sysno/43/exit, context_fields: *context}
+    - {name: syscall/sysno/44/enter, context_fields: *context}
+    - {name: syscall/sysno/44/exit, context_fields: *context}
+    - {name: syscall/sysno/45/enter, context_fields: *context}
+    - {name: syscall/sysno/45/exit, context_fields: *context}
+    - {name: syscall/sysno/46/enter, context_fields: *context}
+    - {name: syscall/sysno/46/exit, context_fields: *context}
+    - {name: syscall/sysno/47/enter, context_fields: *context}
+    - {name: syscall/sysno/47/exit, context_fields: *context}
+    - {name: syscall/sysno/49/enter, context_fields: *context}
+    - {name: syscall/sysno/49/exit, context_fields: *context}
+    - {name: syscall/sysno/50/enter, context_fields: *context}
+    - {name: syscall/sysno/50/exit, context_fields: *context}
+    - {name: syscall/sysno/53/enter, context_fields: *context}
+    - {name: syscall/sysno/53/exit, context_fields: *context}
+    - {name: syscall/sysno/56/enter, context_fields: *context}
+    - {name: syscall/sysno/56/exit, context_fields: *context}
+    - {name: syscall/sysno/57/enter, context_fields: *context}
+    - {name: syscall/sysno/57/exit, context_fields: *context}
+    - {name: syscall/sysno/58/enter, context_fields: *context}
+    - {name: syscall/sysno/58/exit, context_fields: *context}
+    - {name: syscall/sysno/59/enter, context_fields: *context}
+    - {name: syscall/sysno/59/exit, context_fields: *context}
+    - {name: syscall/sysno/60/enter, context_fields: *context}
+    - {name: syscall/sysno/60/exit, context_fields: *context}
+    - {name: syscall/sysno/61/enter, context_fields: *context}
+    - {name: syscall/sysno/61/exit, context_fields: *context}
+    - {name: syscall/sysno/62/enter, context_fields: *context}
+    - {name: syscall/sysno/62/exit, context_fields: *context}
+    - {name: syscall/sysno/257/enter, context_fields: *context}
+    - {name: syscall/sysno/257/exit, context_fields: *context}
+    - {name: syscall/sysno/288/enter, context_fields: *context}
+    - {name: syscall/sysno/288/exit, context_fields: *context}
+    - {name: syscall/sysno/322/enter, context_fields: *context}
+    - {name: syscall/sysno/322/exit, context_fields: *context}
+    - {name: syscall/sysno/435/enter, context_fields: *context}
+    - {name: syscall/sysno/435/exit, context_fields: *context}
+    - {name: syscall/sysno/437/enter, context_fields: *context}
+    - {name: syscall/sysno/437/exit, context_fields: *context}

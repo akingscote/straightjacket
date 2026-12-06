@@ -1,0 +1,84 @@
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: inject-workload-trust
+spec:
+  failurePolicy: Fail
+  evaluation:
+    admission:
+      enabled: true
+    mutateExisting:
+      enabled: false
+  webhookConfiguration:
+    timeoutSeconds: 10
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kube-public, kube-node-lease, cilium-secrets, kyverno, straightjacket-system, straightjacket-runtime, straightjacket-processing]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods, replicationcontrollers]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [deployments, statefulsets, daemonsets, replicasets]
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [jobs, cronjobs]
+  variables:
+    - name: podSpec
+      expression: >-
+        request.kind.kind == "Pod" ? object.spec :
+        request.kind.kind == "CronJob" ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+    - name: podSpecPath
+      expression: >-
+        request.kind.kind == "Pod" ? "/spec" :
+        request.kind.kind == "CronJob" ? "/spec/jobTemplate/spec/template/spec" :
+        "/spec/template/spec"
+    - name: paths
+      expression: >-
+        ["/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
+         "/etc/ssl/ca-bundle.pem", "/etc/pki/tls/cacert.pem",
+         "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem", "/etc/ssl/cert.pem"]
+    - name: mounts
+      expression: >-
+        variables.paths.map(p, {"name": dyn("straightjacket-ca-bundle"), "mountPath": dyn(p),
+          "subPath": dyn("ca-bundle.crt"), "readOnly": dyn(true)})
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          (has(variables.podSpec.volumes) &&
+           variables.podSpec.volumes.exists(v, v.name == "straightjacket-ca-bundle") ? [] :
+          [JSONPatch{op: "add", path: variables.podSpecPath + "/volumes",
+            value: (has(variables.podSpec.volumes) ? variables.podSpec.volumes : []) +
+              [{"name": dyn("straightjacket-ca-bundle"),
+                "configMap": dyn({"name": dyn("straightjacket-workload-trust"), "defaultMode": dyn(292),
+                  "items": dyn([{"key": "ca-bundle.crt", "path": "ca-bundle.crt"}])})}]}])
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          variables.podSpec.containers.map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/containers/" +
+                string(variables.podSpec.containers.indexOf(c)) + "/volumeMounts",
+              value: (has(c.volumeMounts) ? c.volumeMounts : []) +
+                variables.mounts.filter(m, !has(c.volumeMounts) ||
+                  !c.volumeMounts.exists(old, old.mountPath == m.mountPath))})
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(variables.podSpec.initContainers) ? [] :
+          variables.podSpec.initContainers.map(c,
+            JSONPatch{op: "add",
+              path: variables.podSpecPath + "/initContainers/" +
+                string(variables.podSpec.initContainers.indexOf(c)) + "/volumeMounts",
+              value: (has(c.volumeMounts) ? c.volumeMounts : []) +
+                variables.mounts.filter(m, !has(c.volumeMounts) ||
+                  !c.volumeMounts.exists(old, old.mountPath == m.mountPath))})

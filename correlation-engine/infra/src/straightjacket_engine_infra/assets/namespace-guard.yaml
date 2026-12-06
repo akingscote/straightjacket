@@ -1,0 +1,23 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: engine-processing-namespace
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+  matchConditions:
+    - name: reserved-engine-namespace
+      expression: object.metadata.name == "straightjacket-processing"
+  validations:
+    - message: The engine namespace must retain restricted Pod Security at the current version.
+      expression: >-
+        has(object.metadata.labels) &&
+        "pod-security.kubernetes.io/enforce" in object.metadata.labels &&
+        object.metadata.labels["pod-security.kubernetes.io/enforce"] == "restricted" &&
+        "pod-security.kubernetes.io/enforce-version" in object.metadata.labels &&
+        object.metadata.labels["pod-security.kubernetes.io/enforce-version"] == "latest"

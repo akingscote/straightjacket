@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: gvisor-installer
+  namespace: straightjacket-runtime
+spec:
+  selector:
+    matchLabels:
+      app: gvisor-installer
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        app: gvisor-installer
+    spec:
+      serviceAccountName: gvisor-installer
+      terminationGracePeriodSeconds: 60
+      hostPID: true
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      nodeSelector:
+        agentpool: workloads
+        kubernetes.io/os: linux
+        kubernetes.io/arch: amd64
+      tolerations:
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+        - key: node.cilium.io/agent-not-ready
+          operator: Exists
+      containers:
+        - name: installer
+          image: python:3.12.13-slim-bookworm@sha256:4766d8b510c428e595d74b9cc5bbb2fae8e26316fffb4adc89908d79aacd58a2
+          command: [python, /installer/install.py]
+          securityContext:
+            privileged: true
+            readOnlyRootFilesystem: true
+            runAsUser: 0
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          readinessProbe:
+            exec:
+              command: [python, /installer/install.py, check]
+            periodSeconds: 10
+          volumeMounts:
+            - name: host
+              mountPath: /host
+            - name: script
+              mountPath: /installer
+              readOnly: true
+            - name: temporary
+              mountPath: /tmp
+            - name: telemetry-policy
+              mountPath: /telemetry-policy
+              readOnly: true
+      volumes:
+        - name: host
+          hostPath:
+            path: /
+            type: Directory
+        - name: script
+          configMap:
+            name: gvisor-installer
+            items:
+              - key: install.py
+                path: install.py
+              - key: telemetry-__init__.py
+                path: straightjacket_telemetry/__init__.py
+              - key: telemetry-wire.py
+                path: straightjacket_telemetry/wire.py
+              - key: telemetry-policy.py
+                path: straightjacket_telemetry/policy.py
+              - key: telemetry-agent.py
+                path: straightjacket_telemetry/agent.py
+              - key: telemetry-node.py
+                path: straightjacket_telemetry/node.py
+              - key: telemetry-node_client.py
+                path: telemetry_client.py
+              - key: telemetry-packet.py
+                path: telemetry_packet.py
+              - key: telemetry-packet.py
+                path: straightjacket_telemetry/packet.py
+              - key: telemetry-node_packet.py
+                path: telemetry_node_packet.py
+        - name: temporary
+          emptyDir: {}
+        - name: telemetry-policy
+          configMap:
+            name: gvisor-telemetry-policy

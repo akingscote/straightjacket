@@ -1,0 +1,15 @@
+{
+  "version": 3,
+  "digest": "fdeb53d3f17f67ea69b8dbb7f4d3e5fd01ca07afbfe5410c31dcda1db647ea16",
+  "digests": {
+    "1": "84f35f3fdf17200adf3578777e89659301e6c1960fb4d15c3b87a370b6b2fc44",
+    "2": "39cba54e7790f94756da6f7e9d5936864576306b719ee5f36d73d1891e8150df",
+    "3": "fdeb53d3f17f67ea69b8dbb7f4d3e5fd01ca07afbfe5410c31dcda1db647ea16"
+  },
+  "latest": "0.0.3",
+  "releases": {
+    "0.0.1": 1,
+    "0.0.2": 2,
+    "0.0.3": 3
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "description": "Broad AWS API, storage and CDN examples, not every AWS endpoint or partition. Wildcards include customer-controlled buckets and distributions; narrow them where possible.",
+  "domains": [
+    "*.amazonaws.com",
+    "*.amazonaws.com.cn",
+    "*.awsstatic.com",
+    "*.cloudfront.net",
+    "aws.amazon.com",
+    "*.aws.amazon.com"
+  ],
+  "id": "aws",
+  "name": "AWS",
+  "references": [
+    "https://docs.aws.amazon.com/general/latest/gr/rande.html",
+    "https://docs.aws.amazon.com/general/latest/gr/s3.html"
+  ],
+  "updated_at": "2026-11-18T14:34:04.618867+00:00",
+  "version": 1
+}

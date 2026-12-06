@@ -1,0 +1,132 @@
+{
+  "content_digest": "39bb6be8859c1416b3761ffd831efa04d2a0a8c8ce64540fc125e01e580e03d6",
+  "document": {
+    "apiVersion": "policies.kyverno.io/v1",
+    "kind": "ValidatingPolicy",
+    "metadata": {
+      "annotations": {
+        "policies.kyverno.io/title": "Require sandboxed workloads without fallback"
+      },
+      "name": "require-workload-gvisor"
+    },
+    "spec": {
+      "evaluation": {
+        "admission": {
+          "enabled": true
+        },
+        "background": {
+          "enabled": false
+        }
+      },
+      "failurePolicy": "Fail",
+      "matchConstraints": {
+        "namespaceSelector": {
+          "matchExpressions": [
+            {
+              "key": "kubernetes.io/metadata.name",
+              "operator": "NotIn",
+              "values": [
+                "kube-system",
+                "kube-public",
+                "kube-node-lease",
+                "cilium-secrets",
+                "kyverno",
+                "straightjacket-system",
+                "straightjacket-runtime",
+                "straightjacket-processing"
+              ]
+            }
+          ]
+        },
+        "resourceRules": [
+          {
+            "apiGroups": [
+              ""
+            ],
+            "apiVersions": [
+              "v1"
+            ],
+            "operations": [
+              "CREATE",
+              "UPDATE"
+            ],
+            "resources": [
+              "pods",
+              "replicationcontrollers"
+            ]
+          },
+          {
+            "apiGroups": [
+              "apps"
+            ],
+            "apiVersions": [
+              "v1"
+            ],
+            "operations": [
+              "CREATE",
+              "UPDATE"
+            ],
+            "resources": [
+              "deployments",
+              "statefulsets",
+              "daemonsets",
+              "replicasets"
+            ]
+          },
+          {
+            "apiGroups": [
+              "batch"
+            ],
+            "apiVersions": [
+              "v1"
+            ],
+            "operations": [
+              "CREATE",
+              "UPDATE"
+            ],
+            "resources": [
+              "jobs",
+              "cronjobs"
+            ]
+          }
+        ]
+      },
+      "validationActions": [
+        "Deny"
+      ],
+      "validations": [
+        {
+          "expression": "has(variables.podSpec.runtimeClassName) && variables.podSpec.runtimeClassName == \"gvisor\"",
+          "message": "All workload pods must use runtimeClassName gvisor; runc fallback is forbidden."
+        },
+        {
+          "expression": "has(variables.podSpec.nodeSelector) && \"agentpool\" in variables.podSpec.nodeSelector && variables.podSpec.nodeSelector.agentpool == \"workloads\"",
+          "message": "Non-system workloads must select the workloads node pool."
+        },
+        {
+          "expression": "!has(variables.podSpec.nodeName) || variables.podSpec.nodeName == \"\" || (request.operation == \"UPDATE\" && request.kind.kind == \"Pod\" && oldObject != null && has(oldObject.spec.nodeName) && oldObject.spec.nodeName == variables.podSpec.nodeName)",
+          "message": "Workloads cannot prebind to a node and bypass workload-pool scheduling."
+        },
+        {
+          "expression": "(!has(variables.podSpec.hostNetwork) || !variables.podSpec.hostNetwork) && (!has(variables.podSpec.hostPID) || !variables.podSpec.hostPID) && (!has(variables.podSpec.hostIPC) || !variables.podSpec.hostIPC)",
+          "message": "Sandboxed workloads must not request host network, PID or IPC namespaces."
+        }
+      ],
+      "variables": [
+        {
+          "expression": "request.kind.kind == \"Pod\" ? object.spec : request.kind.kind == \"CronJob\" ? object.spec.jobTemplate.spec.template.spec : object.spec.template.spec",
+          "name": "podSpec"
+        }
+      ],
+      "webhookConfiguration": {
+        "timeoutSeconds": 10
+      }
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "validatingpolicy-require-workload-gvisor-1a7845b33da982598cd6",
+  "name": "ValidatingPolicy//require-workload-gvisor",
+  "semantic_version": "0.0.3",
+  "updated_at": "2026-11-23T10:39:57.774003+00:00",
+  "version": 3
+}

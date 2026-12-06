@@ -1,0 +1,10 @@
+name: straightjacket-engine
+description: Independent correlation-engine AKS cluster; never manages the target lab
+runtime:
+  name: python
+  options:
+    toolchain: uv
+    virtualenv: .venv
+backend:
+  url: file://./.state
+requiredPulumiVersion: ">=3.276.0 <4.0.0"

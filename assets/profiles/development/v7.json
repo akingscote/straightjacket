@@ -1,0 +1,250 @@
+{
+  "baseline": true,
+  "bindings": [
+    {
+      "digest": "1a4142dc31d47d494075c0181bc04f42ab71253d73db2c2db18d8c4c4c02c5c2",
+      "id": "ciliumclusterwidenetworkpolicy-non-system-default-deny-ffd63dd5e4a392b7d207",
+      "key": "CiliumClusterwideNetworkPolicy//non-system-default-deny",
+      "version": "0.0.3"
+    },
+    {
+      "digest": "166d88baf1ed89810a4fe07916c0ad353434ceee3db7c4e6794a46244b857246",
+      "id": "ciliumclusterwidenetworkpolicy-non-system-dns-https-allowlist-477609592c764b97e873",
+      "key": "CiliumClusterwideNetworkPolicy//non-system-dns-https-allowlist",
+      "version": "0.0.3"
+    },
+    {
+      "digest": "9019970f50e4b07de1ad4cb31f59cbd2a970ac21ad2541da1ea82c7c0391a793",
+      "id": "mutatingpolicy-default-workload-gvisor-61631bc610a5a78b5d6e",
+      "key": "MutatingPolicy//default-workload-gvisor",
+      "version": "0.0.2"
+    },
+    {
+      "digest": "39bb6be8859c1416b3761ffd831efa04d2a0a8c8ce64540fc125e01e580e03d6",
+      "id": "validatingpolicy-require-workload-gvisor-1a7845b33da982598cd6",
+      "key": "ValidatingPolicy//require-workload-gvisor",
+      "version": "0.0.3"
+    },
+    {
+      "digest": "e5677a9e9c36719e91c7b3a329f616df3d2a64cf1ea10ad6e92674ebf0f2c568",
+      "id": "runtimeclass-gvisor-82cc23cc12e2f8d41199",
+      "key": "RuntimeClass//gvisor",
+      "version": "0.0.1"
+    },
+    {
+      "digest": "0a9e240f06e0d8b1ff7aaa1a554c77a4aa59d16a45c531e29a10eed88fb11011",
+      "id": "validatingadmissionpolicy-straightjacket-gvisor-backstop-c035055927947772a693",
+      "key": "ValidatingAdmissionPolicy//straightjacket-gvisor-backstop",
+      "version": "0.0.3"
+    },
+    {
+      "digest": "262f6b9a8aad597a18037b264857ed3fdd437b4c5c40008a9eb993fa8fcb9786",
+      "id": "validatingadmissionpolicybinding-straightjacket-gvisor-backstop-508168b59e4bc56165f1",
+      "key": "ValidatingAdmissionPolicyBinding//straightjacket-gvisor-backstop",
+      "version": "0.0.1"
+    },
+    {
+      "digest": "3d2f64bcb8f154e546daaea17cab0841d4b8f960838f5b75e647ac65df7e39b4",
+      "id": "mutatingpolicy-secure-non-system-namespaces-eb4181e677571f89a444",
+      "key": "MutatingPolicy//secure-non-system-namespaces",
+      "version": "0.0.2"
+    },
+    {
+      "digest": "9d569df3cbb37e43b86331ebab8d05737aceaa626a69c9857fcb0ab90c0481ea",
+      "id": "validatingadmissionpolicy-straightjacket-namespace-security-0e9488fc9e5c21fded26",
+      "key": "ValidatingAdmissionPolicy//straightjacket-namespace-security",
+      "version": "0.0.2"
+    },
+    {
+      "digest": "331d1713ee244196e43a2c2d2e098edabb7b80a30d6431a3aec257b5c6b909f6",
+      "id": "validatingadmissionpolicybinding-straightjacket-namespace-security-fdf8126bb214e6569c30",
+      "key": "ValidatingAdmissionPolicyBinding//straightjacket-namespace-security",
+      "version": "0.0.1"
+    },
+    {
+      "digest": "df1362429a661f3926e48e940de4d3900fdce3045955a45561b5a4a78c7a5147",
+      "id": "generatingpolicy-distribute-workload-trust-eed229df3f48e5ee38e6",
+      "key": "GeneratingPolicy//distribute-workload-trust",
+      "version": "0.0.2"
+    },
+    {
+      "digest": "284131899130c21b052c696e3eb18d741ca657329e15fb592ada9b2e31494844",
+      "id": "mutatingpolicy-inject-workload-trust-87608db08aa6ef5b0183",
+      "key": "MutatingPolicy//inject-workload-trust",
+      "version": "0.0.2"
+    },
+    {
+      "digest": "f3c39da65b344d1e0c7417a14cfe7a2a5591ff50d373e652f34f1f45afd5cb28",
+      "id": "validatingadmissionpolicy-straightjacket-workload-trust-8d7cec2311a98060a121",
+      "key": "ValidatingAdmissionPolicy//straightjacket-workload-trust",
+      "version": "0.0.2"
+    },
+    {
+      "digest": "ced253e9080314f51f566753dae58a6d451d234497603f2d55f359ba8f81c5f0",
+      "id": "validatingadmissionpolicybinding-straightjacket-workload-trust-f76658f6fed7fdb787a1",
+      "key": "ValidatingAdmissionPolicyBinding//straightjacket-workload-trust",
+      "version": "0.0.1"
+    },
+    {
+      "digest": "ca985344f27e7dc9f128d55357ea0c863f88976af511d3db0c6113a50060510a",
+      "id": "ciliumclusterwidenetworkpolicy-sj-profile-external-port-deny-837fb2d75a71036eeca4",
+      "key": "CiliumClusterwideNetworkPolicy//sj-profile-external-port-deny",
+      "version": "0.0.2"
+    },
+    {
+      "digest": "f8f49511dc824190132e2155d2b5a1a88cbdc735120abda753f3ef719511a5c0",
+      "id": "ciliumclusterwidenetworkpolicy-sj-profile-external-http-71b64eb7a81d26fc9ccf",
+      "key": "CiliumClusterwideNetworkPolicy//sj-profile-external-http",
+      "version": "0.0.2"
+    },
+    {
+      "digest": "0fd98bda40a1d649cf8acd9d6d24e90b0b88938489f528ff1249fb8ddca4178c",
+      "id": "tracingpolicy-sj-profile-node-observation-95ec35f06daeb86bc93f",
+      "key": "TracingPolicy//sj-profile-node-observation",
+      "version": "0.0.1"
+    }
+  ],
+  "dns": {
+    "additional_domains": [
+      "akingscote.co.uk"
+    ],
+    "baselines": [
+      {
+        "id": "openai",
+        "version": null
+      },
+      {
+        "id": "openrouter",
+        "version": null
+      },
+      {
+        "id": "azure",
+        "version": null
+      },
+      {
+        "id": "fireworks",
+        "version": null
+      }
+    ],
+    "enabled": true,
+    "matcher": "recursive-subdomains-v1"
+  },
+  "dns_rules": [
+    {
+      "matchPattern": "**.azure.com"
+    },
+    {
+      "matchPattern": "**.azure.net"
+    },
+    {
+      "matchPattern": "**.azureedge.net"
+    },
+    {
+      "matchPattern": "**.azurewebsites.net"
+    },
+    {
+      "matchName": "openrouter.ai"
+    },
+    {
+      "matchPattern": "**.core.windows.net"
+    },
+    {
+      "matchName": "akingscote.co.uk"
+    },
+    {
+      "matchName": "api.fireworks.ai"
+    },
+    {
+      "matchName": "api.openai.com"
+    },
+    {
+      "matchName": "graph.microsoft.com"
+    },
+    {
+      "matchName": "login.microsoftonline.com"
+    }
+  ],
+  "domain_lists": [
+    {
+      "description": "Standard API endpoint. ChatGPT web, Realtime media and external tool/file URLs may need additional reviewed domains.",
+      "domains": [
+        "api.openai.com"
+      ],
+      "id": "openai",
+      "name": "OpenAI",
+      "references": [
+        "https://developers.openai.com/api/reference/overview"
+      ],
+      "version": 1
+    },
+    {
+      "description": "OpenRouter API origin. Provider-direct, external tool and media URLs may need additional reviewed domains.",
+      "domains": [
+        "openrouter.ai"
+      ],
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "references": [
+        "https://openrouter.ai/docs/api_reference/overview"
+      ],
+      "version": 1
+    },
+    {
+      "description": "Broad public management, identity and hosting examples, not an exhaustive Azure inventory. Wildcards include other tenants' resources; DNS allowance is not a trust or authorization decision.",
+      "domains": [
+        "management.azure.com",
+        "login.microsoftonline.com",
+        "graph.microsoft.com",
+        "*.azure.com",
+        "*.azure.net",
+        "*.azureedge.net",
+        "*.core.windows.net",
+        "*.azurewebsites.net"
+      ],
+      "id": "azure",
+      "name": "Azure",
+      "references": [
+        "https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/control-plane-and-data-plane",
+        "https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow"
+      ],
+      "version": 1
+    },
+    {
+      "description": "Shared inference API example. Dedicated deployments and external storage may need additional reviewed domains.",
+      "domains": [
+        "api.fireworks.ai"
+      ],
+      "id": "fireworks",
+      "name": "Fireworks",
+      "references": [
+        "https://docs.fireworks.ai/tools-sdks/openai-compatibility"
+      ],
+      "version": 1
+    }
+  ],
+  "format": "straightjacket.profile/v1",
+  "id": "development",
+  "name": "development",
+  "policies": [
+    "apiVersion: cilium.io/v2\nkind: CiliumClusterwideNetworkPolicy\nmetadata:\n  name: non-system-default-deny\nspec:\n  endpointSelector:\n    matchExpressions:\n    - key: k8s:io.kubernetes.pod.namespace\n      operator: Exists\n    - key: k8s:io.kubernetes.pod.namespace\n      operator: NotIn\n      values:\n      - kube-system\n      - kube-public\n      - kube-node-lease\n      - cilium-secrets\n      - kyverno\n      - straightjacket-system\n      - straightjacket-runtime\n      - straightjacket-processing\n  enableDefaultDeny:\n    ingress: true\n    egress: true\n  ingress:\n  - {}\n  egress:\n  - {}\n",
+    "apiVersion: cilium.io/v2\nkind: CiliumClusterwideNetworkPolicy\nmetadata:\n  name: non-system-dns-https-allowlist\n  annotations:\n    straightjacket.dev/body-capture-contract: v1\nspec:\n  endpointSelector:\n    matchExpressions:\n    - key: k8s:io.kubernetes.pod.namespace\n      operator: Exists\n    - key: k8s:io.kubernetes.pod.namespace\n      operator: NotIn\n      values:\n      - kube-system\n      - kube-public\n      - kube-node-lease\n      - cilium-secrets\n      - kyverno\n      - straightjacket-system\n      - straightjacket-runtime\n      - straightjacket-processing\n    - key: k8s:straightjacket.dev/body-capture\n      operator: DoesNotExist\n  egress:\n  - toEndpoints:\n    - matchLabels:\n        k8s:io.kubernetes.pod.namespace: kube-system\n        k8s:k8s-app: kube-dns\n    toPorts:\n    - ports:\n      - port: '53'\n        protocol: UDP\n      - port: '53'\n        protocol: TCP\n      rules:\n        dns:\n        - matchName: akingscote.co.uk\n  - toFQDNs:\n    - matchName: akingscote.co.uk\n    toPorts:\n    - ports:\n      - port: '443'\n        protocol: TCP\n      serverNames:\n      - akingscote.co.uk\n      terminatingTLS:\n        secret:\n          namespace: straightjacket-system\n          name: lab-proxy-tls\n      originatingTLS:\n        secret:\n          namespace: straightjacket-system\n          name: lab-origin-trust\n      rules:\n        http:\n        - host: ^akingscote\\.co\\.uk(?::443)?$\n",
+    "apiVersion: policies.kyverno.io/v1\nkind: MutatingPolicy\nmetadata:\n  name: default-workload-gvisor\n  annotations:\n    policies.kyverno.io/title: Default workload pods to gVisor\nspec:\n  failurePolicy: Fail\n  evaluation:\n    admission:\n      enabled: true\n    mutateExisting:\n      enabled: false\n  webhookConfiguration:\n    timeoutSeconds: 10\n  matchConstraints:\n    namespaceSelector:\n      matchExpressions:\n      - key: kubernetes.io/metadata.name\n        operator: NotIn\n        values:\n        - kube-system\n        - kube-public\n        - kube-node-lease\n        - cilium-secrets\n        - kyverno\n        - straightjacket-system\n        - straightjacket-runtime\n        - straightjacket-processing\n    resourceRules:\n    - apiGroups:\n      - ''\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      - UPDATE\n      resources:\n      - pods\n      - replicationcontrollers\n    - apiGroups:\n      - apps\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      - UPDATE\n      resources:\n      - deployments\n      - statefulsets\n      - daemonsets\n      - replicasets\n    - apiGroups:\n      - batch\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      - UPDATE\n      resources:\n      - jobs\n      - cronjobs\n  variables:\n  - name: podSpec\n    expression: 'request.kind.kind == \"Pod\" ? object.spec : request.kind.kind == \"CronJob\"\n      ? object.spec.jobTemplate.spec.template.spec : object.spec.template.spec'\n  - name: podSpecPath\n    expression: 'request.kind.kind == \"Pod\" ? \"/spec\" : request.kind.kind == \"CronJob\"\n      ? \"/spec/jobTemplate/spec/template/spec\" : \"/spec/template/spec\"'\n  mutations:\n  - patchType: JSONPatch\n    jsonPatch:\n      expression: '(has(variables.podSpec.runtimeClassName) ? [] : [JSONPatch{op:\n        \"add\", path: variables.podSpecPath + \"/runtimeClassName\", value: \"gvisor\"}])\n        + (!has(variables.podSpec.nodeSelector) ? [JSONPatch{op: \"add\", path: variables.podSpecPath\n        + \"/nodeSelector\", value: {\"agentpool\": \"workloads\"}}] : !(\"agentpool\" in\n        variables.podSpec.nodeSelector) ? [JSONPatch{op: \"add\", path: variables.podSpecPath\n        + \"/nodeSelector/agentpool\", value: \"workloads\"}] : [])'\n",
+    "apiVersion: policies.kyverno.io/v1\nkind: ValidatingPolicy\nmetadata:\n  name: require-workload-gvisor\n  annotations:\n    policies.kyverno.io/title: Require sandboxed workloads without fallback\nspec:\n  failurePolicy: Fail\n  validationActions:\n  - Deny\n  evaluation:\n    admission:\n      enabled: true\n    background:\n      enabled: false\n  webhookConfiguration:\n    timeoutSeconds: 10\n  matchConstraints:\n    namespaceSelector:\n      matchExpressions:\n      - key: kubernetes.io/metadata.name\n        operator: NotIn\n        values:\n        - kube-system\n        - kube-public\n        - kube-node-lease\n        - cilium-secrets\n        - kyverno\n        - straightjacket-system\n        - straightjacket-runtime\n        - straightjacket-processing\n    resourceRules:\n    - apiGroups:\n      - ''\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      - UPDATE\n      resources:\n      - pods\n      - replicationcontrollers\n    - apiGroups:\n      - apps\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      - UPDATE\n      resources:\n      - deployments\n      - statefulsets\n      - daemonsets\n      - replicasets\n    - apiGroups:\n      - batch\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      - UPDATE\n      resources:\n      - jobs\n      - cronjobs\n  variables:\n  - name: podSpec\n    expression: 'request.kind.kind == \"Pod\" ? object.spec : request.kind.kind == \"CronJob\"\n      ? object.spec.jobTemplate.spec.template.spec : object.spec.template.spec'\n  validations:\n  - message: All workload pods must use runtimeClassName gvisor; runc fallback is\n      forbidden.\n    expression: has(variables.podSpec.runtimeClassName) && variables.podSpec.runtimeClassName\n      == \"gvisor\"\n  - message: Non-system workloads must select the workloads node pool.\n    expression: has(variables.podSpec.nodeSelector) && \"agentpool\" in variables.podSpec.nodeSelector\n      && variables.podSpec.nodeSelector.agentpool == \"workloads\"\n  - message: Workloads cannot prebind to a node and bypass workload-pool scheduling.\n    expression: '!has(variables.podSpec.nodeName) || variables.podSpec.nodeName ==\n      \"\" || (request.operation == \"UPDATE\" && request.kind.kind == \"Pod\" && oldObject\n      != null && has(oldObject.spec.nodeName) && oldObject.spec.nodeName == variables.podSpec.nodeName)'\n  - message: Sandboxed workloads must not request host network, PID or IPC namespaces.\n    expression: (!has(variables.podSpec.hostNetwork) || !variables.podSpec.hostNetwork)\n      && (!has(variables.podSpec.hostPID) || !variables.podSpec.hostPID) && (!has(variables.podSpec.hostIPC)\n      || !variables.podSpec.hostIPC)\n",
+    "apiVersion: node.k8s.io/v1\nkind: RuntimeClass\nmetadata:\n  name: gvisor\nhandler: runsc\noverhead:\n  podFixed:\n    cpu: 50m\n    memory: 64Mi\nscheduling:\n  nodeSelector:\n    agentpool: workloads\n    straightjacket.dev.node-restriction.kubernetes.io/gvisor-ready: 'true'\n",
+    "apiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicy\nmetadata:\n  name: straightjacket-gvisor-backstop\nspec:\n  failurePolicy: Fail\n  matchConstraints:\n    namespaceSelector:\n      matchExpressions:\n      - key: kubernetes.io/metadata.name\n        operator: NotIn\n        values:\n        - kube-system\n        - kube-public\n        - kube-node-lease\n        - cilium-secrets\n        - kyverno\n        - straightjacket-system\n        - straightjacket-runtime\n        - straightjacket-processing\n    resourceRules:\n    - apiGroups:\n      - ''\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      - UPDATE\n      resources:\n      - pods\n      - replicationcontrollers\n    - apiGroups:\n      - apps\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      - UPDATE\n      resources:\n      - deployments\n      - statefulsets\n      - daemonsets\n      - replicasets\n    - apiGroups:\n      - batch\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      - UPDATE\n      resources:\n      - jobs\n      - cronjobs\n  variables:\n  - name: podSpec\n    expression: 'request.kind.kind == \"Pod\" ? object.spec : request.kind.kind == \"CronJob\"\n      ? object.spec.jobTemplate.spec.template.spec : object.spec.template.spec'\n  validations:\n  - message: Non-system namespaces must enforce restricted Pod Security before running\n      workloads.\n    expression: namespaceObject != null && has(namespaceObject.metadata.labels) &&\n      \"pod-security.kubernetes.io/enforce\" in namespaceObject.metadata.labels && namespaceObject.metadata.labels[\"pod-security.kubernetes.io/enforce\"]\n      == \"restricted\"\n  - message: Mandatory gVisor sandbox is required even if Kyverno is unavailable.\n    expression: has(variables.podSpec.runtimeClassName) && variables.podSpec.runtimeClassName\n      == \"gvisor\"\n  - message: Non-system workloads must select the workloads node pool.\n    expression: has(variables.podSpec.nodeSelector) && \"agentpool\" in variables.podSpec.nodeSelector\n      && variables.podSpec.nodeSelector.agentpool == \"workloads\"\n  - message: Workloads cannot prebind to a node and bypass workload-pool scheduling.\n    expression: '!has(variables.podSpec.nodeName) || variables.podSpec.nodeName ==\n      \"\" || (request.operation == \"UPDATE\" && request.kind.kind == \"Pod\" && oldObject\n      != null && has(dyn(oldObject).spec.nodeName) && dyn(oldObject).spec.nodeName\n      == variables.podSpec.nodeName)'\n  - message: Workloads must not use host network, PID or IPC namespaces.\n    expression: (!has(variables.podSpec.hostNetwork) || !variables.podSpec.hostNetwork)\n      && (!has(variables.podSpec.hostPID) || !variables.podSpec.hostPID) && (!has(variables.podSpec.hostIPC)\n      || !variables.podSpec.hostIPC)\n",
+    "apiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicyBinding\nmetadata:\n  name: straightjacket-gvisor-backstop\nspec:\n  policyName: straightjacket-gvisor-backstop\n  validationActions:\n  - Deny\n",
+    "apiVersion: policies.kyverno.io/v1\nkind: MutatingPolicy\nmetadata:\n  name: secure-non-system-namespaces\nspec:\n  failurePolicy: Fail\n  evaluation:\n    admission:\n      enabled: true\n    mutateExisting:\n      enabled: true\n  matchConstraints:\n    resourceRules:\n    - apiGroups:\n      - ''\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      - UPDATE\n      resources:\n      - namespaces\n  matchConditions:\n  - name: non-system-namespace\n    expression: '!(object.metadata.name in [\"kube-system\", \"kube-public\", \"kube-node-lease\",\n      \"cilium-secrets\", \"kyverno\", \"straightjacket-system\", \"straightjacket-runtime\",\n      \"straightjacket-processing\"])'\n  targetMatchConditions:\n  - name: non-system-target\n    expression: '!(object.metadata.name in [\"kube-system\", \"kube-public\", \"kube-node-lease\",\n      \"cilium-secrets\", \"kyverno\", \"straightjacket-system\", \"straightjacket-runtime\",\n      \"straightjacket-processing\"])'\n  mutations:\n  - patchType: JSONPatch\n    jsonPatch:\n      expression: 'has(object.metadata.labels) ? [JSONPatch{op: \"add\", path: \"/metadata/labels/pod-security.kubernetes.io~1enforce\",\n        value: \"restricted\"}] : [JSONPatch{op: \"add\", path: \"/metadata/labels\", value:\n        {\"pod-security.kubernetes.io/enforce\": \"restricted\"}}]'\n",
+    "apiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicy\nmetadata:\n  name: straightjacket-namespace-security\nspec:\n  failurePolicy: Fail\n  matchConstraints:\n    resourceRules:\n    - apiGroups:\n      - ''\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      - UPDATE\n      resources:\n      - namespaces\n  matchConditions:\n  - name: non-system-namespace\n    expression: '!(object.metadata.name in [\"kube-system\", \"kube-public\", \"kube-node-lease\",\n      \"cilium-secrets\", \"kyverno\", \"straightjacket-system\", \"straightjacket-runtime\",\n      \"straightjacket-processing\"])'\n  validations:\n  - message: Non-system namespaces must enforce restricted Pod Security.\n    expression: has(object.metadata.labels) && \"pod-security.kubernetes.io/enforce\"\n      in object.metadata.labels && object.metadata.labels[\"pod-security.kubernetes.io/enforce\"]\n      == \"restricted\"\n",
+    "apiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicyBinding\nmetadata:\n  name: straightjacket-namespace-security\nspec:\n  policyName: straightjacket-namespace-security\n  validationActions:\n  - Deny\n",
+    "apiVersion: policies.kyverno.io/v1\nkind: GeneratingPolicy\nmetadata:\n  name: distribute-workload-trust\nspec:\n  evaluation:\n    generateExisting:\n      enabled: true\n    synchronize:\n      enabled: true\n    orphanDownstreamOnPolicyDelete:\n      enabled: false\n  matchConstraints:\n    resourceRules:\n    - apiGroups:\n      - ''\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      - UPDATE\n      resources:\n      - namespaces\n  matchConditions:\n  - name: non-system-namespace\n    expression: '!(object.metadata.name in [\"kube-system\", \"kube-public\", \"kube-node-lease\",\n      \"cilium-secrets\", \"kyverno\", \"straightjacket-system\", \"straightjacket-runtime\",\n      \"straightjacket-processing\"])'\n  variables:\n  - name: targetNamespace\n    expression: object.metadata.name\n  - name: source\n    expression: resource.Get(\"v1\", \"configmaps\", \"straightjacket-system\", \"straightjacket-workload-trust\")\n  generate:\n  - expression: '!(variables.targetNamespace in [\"kube-system\", \"kube-public\", \"kube-node-lease\",\n      \"cilium-secrets\", \"kyverno\", \"straightjacket-system\", \"straightjacket-runtime\",\n      \"straightjacket-processing\"]) && generator.Apply(variables.targetNamespace,\n      [variables.source])'\n",
+    "apiVersion: policies.kyverno.io/v1\nkind: MutatingPolicy\nmetadata:\n  name: inject-workload-trust\nspec:\n  failurePolicy: Fail\n  evaluation:\n    admission:\n      enabled: true\n    mutateExisting:\n      enabled: false\n  webhookConfiguration:\n    timeoutSeconds: 10\n  matchConstraints:\n    namespaceSelector:\n      matchExpressions:\n      - key: kubernetes.io/metadata.name\n        operator: NotIn\n        values:\n        - kube-system\n        - kube-public\n        - kube-node-lease\n        - cilium-secrets\n        - kyverno\n        - straightjacket-system\n        - straightjacket-runtime\n        - straightjacket-processing\n    resourceRules:\n    - apiGroups:\n      - ''\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      resources:\n      - pods\n      - replicationcontrollers\n    - apiGroups:\n      - apps\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      resources:\n      - deployments\n      - statefulsets\n      - daemonsets\n      - replicasets\n    - apiGroups:\n      - batch\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      resources:\n      - jobs\n      - cronjobs\n  variables:\n  - name: podSpec\n    expression: 'request.kind.kind == \"Pod\" ? object.spec : request.kind.kind == \"CronJob\"\n      ? object.spec.jobTemplate.spec.template.spec : object.spec.template.spec'\n  - name: podSpecPath\n    expression: 'request.kind.kind == \"Pod\" ? \"/spec\" : request.kind.kind == \"CronJob\"\n      ? \"/spec/jobTemplate/spec/template/spec\" : \"/spec/template/spec\"'\n  - name: paths\n    expression: \"[\\\"/etc/ssl/certs/ca-certificates.crt\\\", \\\"/etc/pki/tls/certs/ca-bundle.crt\\\"\\\n      ,\\n \\\"/etc/ssl/ca-bundle.pem\\\", \\\"/etc/pki/tls/cacert.pem\\\",\\n \\\"/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem\\\"\\\n      , \\\"/etc/ssl/cert.pem\\\"]\"\n  - name: mounts\n    expression: \"variables.paths.map(p, {\\\"name\\\": dyn(\\\"straightjacket-ca-bundle\\\"\\\n      ), \\\"mountPath\\\": dyn(p),\\n  \\\"subPath\\\": dyn(\\\"ca-bundle.crt\\\"), \\\"readOnly\\\"\\\n      : dyn(true)})\"\n  mutations:\n  - patchType: JSONPatch\n    jsonPatch:\n      expression: \"(has(variables.podSpec.volumes) &&\\n variables.podSpec.volumes.exists(v,\\\n        \\ v.name == \\\"straightjacket-ca-bundle\\\") ? [] :\\n[JSONPatch{op: \\\"add\\\",\\\n        \\ path: variables.podSpecPath + \\\"/volumes\\\",\\n  value: (has(variables.podSpec.volumes)\\\n        \\ ? variables.podSpec.volumes : []) +\\n    [{\\\"name\\\": dyn(\\\"straightjacket-ca-bundle\\\"\\\n        ),\\n      \\\"configMap\\\": dyn({\\\"name\\\": dyn(\\\"straightjacket-workload-trust\\\"\\\n        ), \\\"defaultMode\\\": dyn(292),\\n        \\\"items\\\": dyn([{\\\"key\\\": \\\"ca-bundle.crt\\\"\\\n        , \\\"path\\\": \\\"ca-bundle.crt\\\"}])})}]}])\"\n  - patchType: JSONPatch\n    jsonPatch:\n      expression: \"variables.podSpec.containers.map(c,\\n  JSONPatch{op: \\\"add\\\",\\n\\\n        \\    path: variables.podSpecPath + \\\"/containers/\\\" +\\n      string(variables.podSpec.containers.indexOf(c))\\\n        \\ + \\\"/volumeMounts\\\",\\n    value: (has(c.volumeMounts) ? c.volumeMounts :\\\n        \\ []) +\\n      variables.mounts.filter(m, !has(c.volumeMounts) ||\\n      \\\n        \\  !c.volumeMounts.exists(old, old.mountPath == m.mountPath))})\"\n  - patchType: JSONPatch\n    jsonPatch:\n      expression: \"!has(variables.podSpec.initContainers) ? [] : variables.podSpec.initContainers.map(c,\\n\\\n        \\  JSONPatch{op: \\\"add\\\",\\n    path: variables.podSpecPath + \\\"/initContainers/\\\"\\\n        \\ +\\n      string(variables.podSpec.initContainers.indexOf(c)) + \\\"/volumeMounts\\\"\\\n        ,\\n    value: (has(c.volumeMounts) ? c.volumeMounts : []) +\\n      variables.mounts.filter(m,\\\n        \\ !has(c.volumeMounts) ||\\n        !c.volumeMounts.exists(old, old.mountPath\\\n        \\ == m.mountPath))})\"\n",
+    "apiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicy\nmetadata:\n  name: straightjacket-workload-trust\nspec:\n  failurePolicy: Fail\n  matchConstraints:\n    namespaceSelector:\n      matchExpressions:\n      - key: kubernetes.io/metadata.name\n        operator: NotIn\n        values:\n        - kube-system\n        - kube-public\n        - kube-node-lease\n        - cilium-secrets\n        - kyverno\n        - straightjacket-system\n        - straightjacket-runtime\n        - straightjacket-processing\n    resourceRules:\n    - apiGroups:\n      - ''\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      resources:\n      - pods\n      - replicationcontrollers\n    - apiGroups:\n      - apps\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      resources:\n      - deployments\n      - statefulsets\n      - daemonsets\n      - replicasets\n    - apiGroups:\n      - batch\n      apiVersions:\n      - v1\n      operations:\n      - CREATE\n      resources:\n      - jobs\n      - cronjobs\n  variables:\n  - name: podSpec\n    expression: 'request.kind.kind == \"Pod\" ? object.spec : request.kind.kind == \"CronJob\"\n      ? object.spec.jobTemplate.spec.template.spec : object.spec.template.spec'\n  - name: paths\n    expression: \"[\\\"/etc/ssl/certs/ca-certificates.crt\\\", \\\"/etc/pki/tls/certs/ca-bundle.crt\\\"\\\n      ,\\n \\\"/etc/ssl/ca-bundle.pem\\\", \\\"/etc/pki/tls/cacert.pem\\\",\\n \\\"/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem\\\"\\\n      , \\\"/etc/ssl/cert.pem\\\"]\"\n  - name: containers\n    expression: 'variables.podSpec.containers.map(c, dyn(c)) + (has(variables.podSpec.initContainers)\n      ? variables.podSpec.initContainers.map(c, dyn(c)) : [])'\n  validations:\n  - message: Workloads require the reserved straightjacket-ca-bundle ConfigMap volume.\n      Kyverno must inject it on creation; existing Pods require reviewed recreation.\n    expression: \"has(variables.podSpec.volumes) && variables.podSpec.volumes.filter(v,\\\n      \\ v.name == \\\"straightjacket-ca-bundle\\\").size() == 1 && variables.podSpec.volumes.filter(v,\\\n      \\ v.name == \\\"straightjacket-ca-bundle\\\").all(v,\\n  has(v.configMap) && v.configMap.name\\\n      \\ == \\\"straightjacket-workload-trust\\\" &&\\n  (!has(v.configMap.optional) ||\\\n      \\ !v.configMap.optional) &&\\n  has(v.configMap.items) && v.configMap.items.size()\\\n      \\ == 1 &&\\n  v.configMap.items[0].key == \\\"ca-bundle.crt\\\" && v.configMap.items[0].path\\\n      \\ == \\\"ca-bundle.crt\\\")\"\n  - message: Every workload container must mount the platform CA bundle read-only\n      at all supported paths. Conflicting certificate-file mounts are not overwritten.\n    expression: \"variables.containers.all(c, has(c.volumeMounts) &&\\n  variables.paths.all(p,\\\n      \\ c.volumeMounts.filter(m, m.mountPath == p).size() == 1 &&\\n    c.volumeMounts.filter(m,\\\n      \\ m.mountPath == p).all(m,\\n      m.name == \\\"straightjacket-ca-bundle\\\" &&\\\n      \\ has(m.readOnly) && m.readOnly &&\\n      has(m.subPath) && m.subPath == \\\"\\\n      ca-bundle.crt\\\" &&\\n      (!has(m.subPathExpr) || m.subPathExpr == \\\"\\\"))))\"\n  - message: A volume mount overlaps a managed CA-bundle path. Use non-overlapping\n      mounts; the platform will not silently hide a directory, keystore or other volume.\n    expression: \"variables.containers.all(c, !has(c.volumeMounts) || c.volumeMounts.all(m,\\n\\\n      \\  variables.paths.all(p,\\n    m.mountPath == p ||\\n    (m.mountPath != \\\"/\\\"\\\n      \\ &&\\n     !p.startsWith(m.mountPath.endsWith(\\\"/\\\") ? m.mountPath : m.mountPath\\\n      \\ + \\\"/\\\") &&\\n     !m.mountPath.startsWith(p + \\\"/\\\")))))\"\n",
+    "apiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicyBinding\nmetadata:\n  name: straightjacket-workload-trust\nspec:\n  policyName: straightjacket-workload-trust\n  validationActions:\n  - Deny\n",
+    "apiVersion: cilium.io/v2\nkind: CiliumClusterwideNetworkPolicy\nmetadata:\n  name: sj-profile-external-port-deny\nspec:\n  description: Deny external TCP ports other than 80 and 443, and all external UDP/SCTP.\n    Cluster DNS and Pod-to-Pod rules are independent.\n  endpointSelector:\n    matchExpressions:\n    - key: k8s:io.kubernetes.pod.namespace\n      operator: Exists\n    - key: k8s:io.kubernetes.pod.namespace\n      operator: NotIn\n      values:\n      - kube-system\n      - kube-public\n      - kube-node-lease\n      - cilium-secrets\n      - kyverno\n      - straightjacket-system\n      - straightjacket-runtime\n      - straightjacket-processing\n  egressDeny:\n  - toEntities:\n    - world\n    toPorts:\n    - ports:\n      - port: '1'\n        endPort: 79\n        protocol: TCP\n      - port: '81'\n        endPort: 442\n        protocol: TCP\n      - port: '444'\n        endPort: 65535\n        protocol: TCP\n      - port: '1'\n        endPort: 65535\n        protocol: UDP\n      - port: '1'\n        endPort: 65535\n        protocol: SCTP\n",
+    "apiVersion: cilium.io/v2\nkind: CiliumClusterwideNetworkPolicy\nmetadata:\n  name: sj-profile-external-http\nspec:\n  description: Allow Envoy-inspected plaintext HTTP on TCP 80 to the lab origin. DNS\n    allowance is separate; HTTPS uses the mandatory TLS policy. Paused during full\n    HTTPS capture.\n  endpointSelector:\n    matchExpressions:\n    - key: k8s:io.kubernetes.pod.namespace\n      operator: Exists\n    - key: k8s:io.kubernetes.pod.namespace\n      operator: NotIn\n      values:\n      - kube-system\n      - kube-public\n      - kube-node-lease\n      - cilium-secrets\n      - kyverno\n      - straightjacket-system\n      - straightjacket-runtime\n      - straightjacket-processing\n    - key: k8s:straightjacket.dev/body-capture\n      operator: DoesNotExist\n  egress:\n  - toFQDNs:\n    - matchName: akingscote.co.uk\n    toPorts:\n    - ports:\n      - port: '80'\n        protocol: TCP\n      rules:\n        http:\n        - host: ^akingscote\\.co\\.uk(?::80)?$\n",
+    "apiVersion: cilium.io/v1alpha1\nkind: TracingPolicy\nmetadata:\n  name: sj-profile-node-observation\n  annotations:\n    straightjacket.dev/purpose: Development node/host metadata observation; no enforcement\nspec:\n  kprobes:\n    - call: security_file_open\n      syscall: false\n      args:\n        - index: 0\n          type: file\n      selectors:\n        - matchArgs:\n            - index: 0\n              operator: Prefix\n              values:\n                - /etc/\n                - /usr/bin/\n                - /usr/sbin/\n                - /tmp/\n                - /var/log/\n          matchActions:\n            - action: Post\n    - call: tcp_connect\n      syscall: false\n      args:\n        - index: 0\n          type: sock\n      selectors:\n        - matchActions:\n            - action: Post\n"
+  ],
+  "source": null,
+  "updated_at": "2026-11-28T16:02:17.794821+00:00",
+  "version": 7
+}

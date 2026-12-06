@@ -1,0 +1,13 @@
+{
+  "description": "OpenRouter API origin. Provider-direct, external tool and media URLs may need additional reviewed domains.",
+  "domains": [
+    "openrouter.ai"
+  ],
+  "id": "openrouter",
+  "name": "OpenRouter",
+  "references": [
+    "https://openrouter.ai/docs/api_reference/overview"
+  ],
+  "updated_at": "2026-11-18T14:34:04.633066+00:00",
+  "version": 1
+}

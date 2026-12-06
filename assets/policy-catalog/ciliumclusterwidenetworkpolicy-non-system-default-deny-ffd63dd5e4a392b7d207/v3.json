@@ -1,0 +1,50 @@
+{
+  "content_digest": "1a4142dc31d47d494075c0181bc04f42ab71253d73db2c2db18d8c4c4c02c5c2",
+  "document": {
+    "apiVersion": "cilium.io/v2",
+    "kind": "CiliumClusterwideNetworkPolicy",
+    "metadata": {
+      "name": "non-system-default-deny"
+    },
+    "spec": {
+      "egress": [
+        {}
+      ],
+      "enableDefaultDeny": {
+        "egress": true,
+        "ingress": true
+      },
+      "endpointSelector": {
+        "matchExpressions": [
+          {
+            "key": "k8s:io.kubernetes.pod.namespace",
+            "operator": "Exists"
+          },
+          {
+            "key": "k8s:io.kubernetes.pod.namespace",
+            "operator": "NotIn",
+            "values": [
+              "kube-system",
+              "kube-public",
+              "kube-node-lease",
+              "cilium-secrets",
+              "kyverno",
+              "straightjacket-system",
+              "straightjacket-runtime",
+              "straightjacket-processing"
+            ]
+          }
+        ]
+      },
+      "ingress": [
+        {}
+      ]
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "ciliumclusterwidenetworkpolicy-non-system-default-deny-ffd63dd5e4a392b7d207",
+  "name": "CiliumClusterwideNetworkPolicy//non-system-default-deny",
+  "semantic_version": "0.0.3",
+  "updated_at": "2026-11-23T10:39:57.718128+00:00",
+  "version": 3
+}

@@ -1,0 +1,72 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: straightjacket-workload-trust
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kube-public, kube-node-lease, cilium-secrets, kyverno, straightjacket-system, straightjacket-runtime, straightjacket-processing]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods, replicationcontrollers]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [deployments, statefulsets, daemonsets, replicasets]
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [jobs, cronjobs]
+  variables:
+    - name: podSpec
+      expression: >-
+        request.kind.kind == "Pod" ? object.spec :
+        request.kind.kind == "CronJob" ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+    - name: paths
+      expression: >-
+        ["/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
+         "/etc/ssl/ca-bundle.pem", "/etc/pki/tls/cacert.pem",
+         "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem", "/etc/ssl/cert.pem"]
+    - name: containers
+      expression: >-
+        variables.podSpec.containers.map(c, dyn(c)) +
+        (has(variables.podSpec.initContainers) ? variables.podSpec.initContainers.map(c, dyn(c)) : [])
+  validations:
+    - message: >-
+        Workloads require the reserved straightjacket-ca-bundle ConfigMap volume.
+        Kyverno must inject it on creation; existing Pods require reviewed recreation.
+      expression: >-
+        has(variables.podSpec.volumes) &&
+        variables.podSpec.volumes.filter(v, v.name == "straightjacket-ca-bundle").size() == 1 &&
+        variables.podSpec.volumes.filter(v, v.name == "straightjacket-ca-bundle").all(v,
+          has(v.configMap) && v.configMap.name == "straightjacket-workload-trust" &&
+          (!has(v.configMap.optional) || !v.configMap.optional) &&
+          has(v.configMap.items) && v.configMap.items.size() == 1 &&
+          v.configMap.items[0].key == "ca-bundle.crt" && v.configMap.items[0].path == "ca-bundle.crt")
+    - message: >-
+        Every workload container must mount the platform CA bundle read-only at all supported paths.
+        Conflicting certificate-file mounts are not overwritten.
+      expression: >-
+        variables.containers.all(c, has(c.volumeMounts) &&
+          variables.paths.all(p, c.volumeMounts.filter(m, m.mountPath == p).size() == 1 &&
+            c.volumeMounts.filter(m, m.mountPath == p).all(m,
+              m.name == "straightjacket-ca-bundle" && has(m.readOnly) && m.readOnly &&
+              has(m.subPath) && m.subPath == "ca-bundle.crt" &&
+              (!has(m.subPathExpr) || m.subPathExpr == ""))))
+    - message: >-
+        A volume mount overlaps a managed CA-bundle path. Use non-overlapping mounts;
+        the platform will not silently hide a directory, keystore or other volume.
+      expression: >-
+        variables.containers.all(c, !has(c.volumeMounts) || c.volumeMounts.all(m,
+          variables.paths.all(p,
+            m.mountPath == p ||
+            (m.mountPath != "/" &&
+             !p.startsWith(m.mountPath.endsWith("/") ? m.mountPath : m.mountPath + "/") &&
+             !m.mountPath.startsWith(p + "/")))))

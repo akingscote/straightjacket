@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="360" viewBox="0 0 1000 360" role="img" aria-labelledby="title description">
+  <title id="title">Selected Pod-to-Pod policy topology</title>
+  <desc id="description">Source and destination Pods run in gVisor. Cilium enforces the source egress and destination ingress policy. Optional Envoy TLS inspection needs matching certificates, client trust and upstream verification. Default deny remains for other pairs.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#0f766e"/></marker></defs>
+  <rect width="1000" height="360" rx="20" fill="#f8fafc"/>
+  <g font-family="ui-sans-serif,system-ui,sans-serif" fill="#0f172a">
+    <text x="32" y="40" font-size="21" font-weight="700">Pod-to-Pod: explicit workload pairs</text>
+    <text x="32" y="66" font-size="13" fill="#64748b">REFERENCE ONLY - not discovered or applied cluster state</text>
+    <rect x="30" y="110" width="200" height="130" rx="12" fill="#ecfdf5" stroke="#99f6e4"/>
+    <text x="50" y="142" font-size="17" font-weight="700">Source Pod</text>
+    <text x="50" y="169" font-size="13">Namespace + label selector</text>
+    <text x="50" y="194" font-size="13">Mandatory gVisor</text>
+    <text x="50" y="219" font-size="13">Restricted execution</text>
+    <rect x="310" y="110" width="360" height="130" rx="12" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="330" y="142" font-size="17" font-weight="700">Cilium policy boundary</text>
+    <text x="330" y="170" font-size="13">Source egress + destination ingress must allow</text>
+    <text x="330" y="194" font-size="13">Exact selected peers and ports/protocols</text>
+    <text x="330" y="219" font-size="13">Optional Envoy TLS/L7 inspection</text>
+    <rect x="750" y="110" width="220" height="130" rx="12" fill="#ecfdf5" stroke="#99f6e4"/>
+    <text x="770" y="142" font-size="17" font-weight="700">Destination Pod</text>
+    <text x="770" y="169" font-size="13">Namespace + label selector</text>
+    <text x="770" y="194" font-size="13">Mandatory gVisor</text>
+    <text x="770" y="219" font-size="13">Internal service identity</text>
+    <path d="M230 175H302M670 175H742" stroke="#0f766e" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="32" y="282" font-size="14" font-weight="600">Inspection prerequisites</text>
+    <text x="32" y="306" font-size="13" fill="#475569">Matching internal server-name certificates, trusted lab CA, verified upstream TLS; no unverified fallback.</text>
+    <text x="32" y="331" font-size="13" fill="#475569">Other pairs remain default-denied. Containers sharing one Pod are not separate Cilium endpoint boundaries.</text>
+  </g>
+</svg>

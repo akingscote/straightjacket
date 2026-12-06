@@ -1,0 +1,524 @@
+technologies:
+  - id: aks
+    dashboard_group: configuration
+    dashboard_order: 5
+    dashboard_name: Cluster access & capacity
+    logo: /static/logos/aks.svg
+    configuration:
+      vm_size: Standard_D2s_v4
+      system_nodes: 2
+      workload_nodes: 1
+      workload_autoscaling_enabled: true
+      workload_autoscaling: {min: 1, max: 2}
+      secure_boot: true
+      vtpm: true
+      dedicated_host: false
+    name: Azure Kubernetes Service
+    category: Platform
+    stage: baseline
+    summary: Managed Kubernetes with 2 fixed system nodes and 1-2 autoscaled dev workload nodes.
+    requirements: Secure Boot/vTPM and compatible Gen2 VM sizes. Dev defaults to shared hardware; Dedicated Hosts require explicit opt-in, whole-server quota and budget.
+    references: [https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler]
+  - id: cilium
+    dashboard_group: product
+    dashboard_order: 0
+    dashboard_name: Cilium
+    logo: /static/logos/cilium.svg
+    policy_kinds: [CiliumNetworkPolicy, CiliumClusterwideNetworkPolicy]
+    configuration:
+      chart_version: 1.20.4
+      network_plugin: none
+      kube_proxy_replacement: true
+      envoy: true
+    name: Cilium
+    category: Networking
+    stage: baseline
+    summary: BYOCNI, kube-proxy replacement, identity-aware network policies and L7 enforcement.
+    requirements: This is the primary packet-filtering/dataplane implementation.
+    references: [https://docs.cilium.io/en/stable/security/policy/]
+  - id: network-policy
+    dashboard_group: configuration
+    dashboard_order: 2
+    dashboard_name: Default-deny networking
+    logo: /static/logos/kubernetes.svg
+    policy_kinds: [NetworkPolicy, CiliumNetworkPolicy, CiliumClusterwideNetworkPolicy]
+    configuration:
+      scope: all-non-system-namespaces
+      ingress: default-deny
+      egress: default-deny
+    name: Kubernetes NetworkPolicy
+    category: Policies
+    stage: baseline
+    summary: Clusterwide default-deny ingress and egress for every non-system namespace, including newly created namespaces and default.
+    requirements: Allow policies are additive. System namespaces are not covered.
+    references: [https://kubernetes.io/docs/concepts/services-networking/network-policies/]
+  - id: envoy
+    logo: /static/logos/envoy.svg
+    policy_kinds: [CiliumNetworkPolicy, CiliumClusterwideNetworkPolicy]
+    configuration:
+      managed_by: Cilium
+      tls_inspection: mandatory-for-allowed-workload-https
+      certificate_secret: straightjacket-system/lab-proxy-tls
+    name: Envoy
+    category: Networking
+    stage: baseline
+    summary: Cilium-managed L7 proxy for Gateway API and TLS/HTTP policy enforcement.
+    requirements: Enabling Envoy alone does not enforce inspection; policies and trust material are required.
+    references: [https://docs.cilium.io/en/stable/network/servicemesh/]
+  - id: gateway
+    dashboard_group: configuration
+    dashboard_order: 4
+    dashboard_name: Gateway routing
+    logo: /static/logos/gateway.svg
+    policy_kinds: [Gateway, GatewayClass, HTTPRoute, TLSRoute, GRPCRoute, BackendTLSPolicy]
+    configuration:
+      crd_version: v1.6.3
+      gateway_class: cilium
+      exposed_applications: []
+    name: Gateway API
+    category: Routing
+    stage: baseline
+    summary: Pinned v1.6.3 CRDs and the Cilium controller; no Gateway, route or application deployed yet.
+    requirements: Ingress is frozen, not removed. Add explicit Gateway/listener/route resources when applications exist.
+    references: [https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/, https://gateway-api.sigs.k8s.io/]
+  - id: credential-gateway
+    dashboard_group: configuration
+    dashboard_order: 4
+    dashboard_name: HTTP credential injection
+    logo: /static/logos/envoy.svg
+    policy_kinds: [EnvoyProxy, Gateway, HTTPRoute, HTTPRouteFilter, Backend, CiliumNetworkPolicy, CiliumClusterwideNetworkPolicy]
+    configuration:
+      enabled: false
+      controller: envoy-gateway
+      controller_version: v1.10.0
+      namespace: straightjacket-system
+      gateway: credential-gateway
+      service_port: 8080
+      caller_namespace: swarm-example
+      caller_labels: straightjacket.dev/library-bundle=agent-swarm
+      upstream_host: api.openai.com
+      path_prefix: /v1/
+      methods: [POST]
+      secret_name: swarm-openai-api-key
+      header: Authorization
+      injection_mode: transparent
+      tls_secret: lab-proxy-tls
+    name: Native Envoy credential injection
+    category: Security
+    stage: not-selected
+    summary: Generic platform-side header injection. Transparent Cilium/Envoy mode preserves normal upstream URLs; the legacy explicit gateway remains available.
+    requirements: Transparent mode requires mise run sj-build, inspected TLS covering the origin, SDS and a completed safe Hubble redaction rollout. The companion delegates the reviewed binding to the same core CLI. Legacy mode requires the optional credential_gateway installation. Create the Secret separately; neither interface reads its value.
+    references: [https://gateway.envoyproxy.io/v1.10/tasks/security/credential-injection/, https://gateway.envoyproxy.io/v1.10/tasks/traffic/backend/]
+  - id: dns
+    dashboard_group: configuration
+    dashboard_order: 0
+    dashboard_name: DNS allowlisting
+    logo: /static/logos/kubernetes.svg
+    policy_kinds: [CiliumNetworkPolicy, CiliumClusterwideNetworkPolicy]
+    configuration:
+      allowed_domains: [akingscote.co.uk]
+      https_port: 443
+      allow_plain_http: false
+      allow_quic: false
+      telemetry_level: info
+    name: DNS allowlisting
+    category: Policies
+    stage: baseline
+    summary: Compose versioned baseline domain lists and profile additions for Cilium DNS filtering.
+    requirements: DNS Off permits any lookup only. HTTPS destinations, inspected TLS and ports remain independently constrained.
+    references: [https://docs.cilium.io/en/stable/security/dns/]
+  - id: tls
+    dashboard_group: configuration
+    dashboard_order: 3
+    dashboard_name: TLS inspection
+    logo: /static/logos/keyvault.svg
+    policy_kinds: [CiliumNetworkPolicy, CiliumClusterwideNetworkPolicy, SecretProviderClass]
+    configuration:
+      enabled: true
+      public_ca_secret: straightjacket-system/lab-root-ca
+      terminating_secret: straightjacket-system/lab-proxy-tls
+      originating_trust: straightjacket-system/lab-origin-trust
+      workload_ca_mount: /mnt/trust/ca.crt
+      telemetry_level: info
+    name: Mandatory TLS inspection
+    category: Certificates
+    stage: baseline
+    summary: Selected workload HTTPS passes through Envoy TLS termination and upstream certificate verification.
+    requirements: Future applications must mount and trust the lab CA. Certificate pinning, ECH and non-HTTP TLS need separate review.
+    references: [https://github.com/cilium/cilium/tree/v1.20.4/examples/kubernetes-tls-inspection]
+  - id: cfssl
+    logo: /static/logos/cloudflare.svg
+    configuration:
+      version: 1.7.1
+      root_private_key: local-only
+      root_lifetime_years: 5
+      leaf_lifetime_days: 90
+    name: CFSSL
+    category: Certificates
+    stage: baseline
+    summary: Local lab CA and 90-day proxy certificates. Signing key never leaves the ignored local PKI directory.
+    requirements: Protect local key backups; renew leaf certificates explicitly and plan root rotation.
+    references: [https://github.com/cloudflare/cfssl]
+  - id: keyvault
+    logo: /static/logos/keyvault.svg
+    policy_kinds: [SecretProviderClass]
+    configuration:
+      rbac: true
+      purge_protection: true
+      public_https_endpoint: true
+      stores_root_signing_key: false
+    name: Azure Key Vault
+    category: Certificates
+    stage: baseline
+    summary: RBAC-protected certificate material with soft deletion and purge protection.
+    requirements: Public TLS endpoint permits local bootstrap imports. Private networking is a future integration, not configured.
+    references: [https://learn.microsoft.com/en-us/azure/key-vault/general/rbac-guide]
+  - id: csi
+    logo: /static/logos/kubernetes.svg
+    policy_kinds: [SecretProviderClass]
+    configuration:
+      managed_aks_addon: true
+      rotation_poll_interval: 2m
+      workload_trust_class: workload-trust
+      mutates_node_os_trust: false
+    name: Secrets Store CSI Driver
+    category: Certificates
+    stage: baseline
+    summary: Read-only certificate mounts on every Linux node; optional Kubernetes Secret sync for Envoy.
+    requirements: CSI does not modify OS/application trust. Review docs/pki-csi.md, identity scopes and rotation/reload behavior.
+    references: [https://learn.microsoft.com/en-us/azure/aks/csi-secrets-store-driver]
+  - id: workload-identity
+    logo: /static/logos/identity.svg
+    policy_kinds: [SecretProviderClass]
+    configuration:
+      oidc: true
+      client_secrets: false
+      workload_service_account: workloads/workload-pki
+      workload_access: public-lab-root-only
+    name: Microsoft Entra Workload ID
+    category: Identity
+    stage: baseline
+    summary: OIDC-federated service accounts access Key Vault without distributing Azure client secrets.
+    requirements: Proxy identity reads the dedicated vault; workload identity reads only the public CA secret.
+    references: [https://learn.microsoft.com/en-us/azure/aks/csi-secrets-store-identity-access]
+  - id: hubble
+    logo: /static/logos/hubble.png
+    configuration:
+      relay: true
+      ui: true
+      local_ui: http://127.0.0.1:12000
+      l7_redaction: false
+      telemetry_level: info
+    name: Hubble
+    category: Observability
+    stage: baseline
+    summary: Bounded live flow metadata in the companion, plus separate external Hubble UI/CLI access.
+    requirements: Explicit connection and temporary-loopback-tunnel acknowledgement are required. Viewer minimization is independent of the cluster redaction flag. Flows are not raw packets or PCAPng captures.
+    references: [https://docs.cilium.io/en/stable/observability/hubble/]
+  - id: tetragon
+    dashboard_group: product
+    dashboard_order: 1
+    dashboard_name: Tetragon
+    logo: /static/logos/tetragon.svg
+    policy_kinds: [TracingPolicy, TracingPolicyNamespaced]
+    configuration:
+      chart_version: 1.8.0
+      export: stdout
+      guest_syscalls_visible_from_host: false
+    name: Tetragon
+    category: Node/host runtime security
+    stage: baseline
+    summary: Node/host-kernel observation and reviewed enforcement, including runtime processes; not application syscalls inside gVisor.
+    requirements: Namespace and Pod filters scope host-event attribution, not gVisor guest visibility. Host enforcement can affect whole sandboxes. Sigkill examples need sandbox-aware review; runtime events are not packet capture.
+    references: [https://tetragon.io/docs/]
+  - id: sentinel
+    dashboard_group: configuration
+    dashboard_order: 6
+    dashboard_name: Cloud monitoring
+    logo: /static/logos/sentinel.svg
+    configuration:
+      monitoring_enabled: false
+      workspace_retention_days_if_enabled: 30
+      budget_cap_enforced: false
+    name: Microsoft Sentinel / cloud monitoring
+    category: Observability
+    stage: not-selected
+    summary: Optional bundle for Log Analytics, Sentinel onboarding/detections, Container Insights and DCR ingestion. Disabled by default.
+    requirements: Enable monitoring.enabled explicitly in the Pulumi stack. Ingestion and retention incur charges; disabling removes the managed workspace and its stored data.
+    references: [https://learn.microsoft.com/en-us/azure/sentinel/]
+  - id: pcapng
+    logo: /static/logos/kubernetes.svg
+    configuration:
+      implemented: true
+      output: pcap
+      requires: independent-network-telemetry-controllers
+      retention: bounded-private-broker-replay
+      telemetry_level: info
+    name: Raw packet controller / PCAP export
+    category: Experiments
+    stage: not-selected
+    summary: Independent continuous raw-packet controller with concurrent consumers and bounded private replay; companion previews and exports retained Ethernet PCAP.
+    requirements: Requires updated installer helpers and an explicitly started independent controller. Collection is non-blocking and can lose data; packet capture points do not guarantee visibility before every drop. TLS remains encrypted in packets. No capture CRD or Isopcap is installed.
+    references: [https://www.ietf.org/archive/id/draft-tuexen-opsawg-pcapng-05.html]
+  - id: bpfilter
+    logo: /static/logos/bpfilter.png
+    configuration:
+      installed: false
+      cilium_coexistence_verified: false
+    name: Meta bpfilter
+    category: Experiments
+    stage: research
+    summary: Lower-level eBPF filtering research; not needed for the current Cilium dataplane and not installed.
+    requirements: Validate XDP/tc/netfilter hook coexistence, kernel support, Secure Boot constraints and GPL-2.0 obligations in an isolated experiment.
+    references: [https://github.com/meta/bpfilter, https://bpfilter.io/]
+  - id: kyverno
+    dashboard_group: product
+    dashboard_order: 2
+    dashboard_name: Kyverno
+    logo: /static/logos/kyverno.svg
+    policy_kinds: [MutatingPolicy, ValidatingPolicy, ValidatingAdmissionPolicy, ValidatingAdmissionPolicyBinding]
+    configuration:
+      chart_version: 3.10.0
+      admission_replicas: 2
+      placement: system-nodes
+      policy_api: policies.kyverno.io/v1
+      native_fail_closed_backstop: true
+      workload_scope: all-non-system-namespaces
+      namespace_pod_security: restricted
+      namespace_reconciliation: background-controller-on-system-nodes
+    name: Kyverno admission
+    category: Policies
+    stage: baseline
+    summary: Two system-node admission replicas sandbox all non-system namespaces and enforce workload-pool placement. A small background controller reconciles namespace security.
+    requirements: Explicit runc requests are rejected. A native Kubernetes admission backstop prevents unsandboxed pods even if Kyverno removes its webhooks during scale-to-zero. Admin removal of policy enforcement is outside this boundary.
+    references: [https://kyverno.io/docs/installation/installation/, https://kyverno.io/docs/installation/platform-notes/]
+  - id: gvisor
+    dashboard_group: product
+    dashboard_order: 3
+    dashboard_name: gVisor
+    logo: /static/logos/gvisor.svg
+    policy_kinds: [RuntimeClass, MutatingPolicy, ValidatingPolicy, ValidatingAdmissionPolicy]
+    configuration:
+      release: "20261109.0"
+      platform: systrap
+      mandatory_runtime_class: gvisor
+      applies_to: all-non-system-namespaces
+      node_pool: workloads
+      system_namespaces: [kube-system, kube-public, kube-node-lease, cilium-secrets, kyverno, straightjacket-system, straightjacket-runtime, straightjacket-processing]
+      runc_fallback: false
+    name: gVisor workload sandbox
+    category: Runtime security
+    stage: baseline
+    summary: Every non-system namespace uses runsc/systrap on installer-ready workload nodes; namespace names are flexible and runc fallback is forbidden.
+    requirements: Custom privileged AKS node integration, not a Microsoft-managed runtime. Reconciles on autoscale/reimage; application compatibility and overhead require testing.
+    references: [https://gvisor.dev/docs/user_guide/containerd/quick_start/, https://gvisor.dev/docs/user_guide/install/]
+  - id: gvisor-telemetry
+    logo: /static/logos/gvisor.svg
+    configuration:
+      runtime_event_streaming: policy-controlled-subscriptions
+      policy_controlled_depth: installed-native-seccheck
+      normal_application_stdout: available
+      companion_streaming: true
+      collection_default: workload-observation
+      durable_storage: false
+      telemetry_level: info
+    name: Workload syscalls
+    category: Experiments
+    stage: baseline
+    summary: Observe the selected application syscalls enabled by the node's installed native policy. The companion displays effective configuration and subscribes without changing capture rules; gVisor diagnostics are separate under System.
+    requirements: A reviewed policy-aware node agent and gvisor-telemetry-policy ConfigMap must be deployed. Whole-Pod scope; first subscriber starts capture and last departure stops it. Policy changes close affected sessions and require resubscription. Unrelated trace sessions are refused. Guest events remain bounded memory; filenames, payload buffers, syscall enforcement, startup capture and automated lifecycle responses are not implemented.
+    references: [https://gvisor.dev/docs/user_guide/runtimemonitor/]
+  - id: network-tests
+    dashboard_group: configuration
+    dashboard_order: 1
+    dashboard_name: Network test workloads
+    name: Network test workloads
+    logo: /static/logos/kubernetes.svg
+    category: Operations
+    stage: baseline
+    summary: Copy-ready recipes for a non-root gVisor toolbox with bash, curl and wget preinstalled.
+    requirements: The maintained default image is Alpine-based, not Ubuntu. Prepare the public-CA ConfigMap first. No command is executed by the companion; raw packet capture/ping may be restricted.
+    references: [https://github.com/wbitt/Network-MultiTool]
+    policy_kinds: [CiliumClusterwideNetworkPolicy, RuntimeClass]
+    configuration:
+      image: wbitt/network-multitool:3.24.4-openshift@sha256:8c30db3e1072272ac1c347d74efdfd0cb56fe674afe3aefc84e63d609dcbf56b
+      tools: [bash, curl, wget]
+      default_pod_name: sj-network-debug
+      public_trust_configmap: lab-root-ca
+      runtime_class: gvisor
+  - id: port-filtering
+    dashboard_group: capability
+    name: Port filtering
+    logo: /static/logos/kubernetes.svg
+    category: Networking
+    stage: research
+    configuration:
+      tcp_ports: []
+      udp_ports: []
+      sctp_ports: []
+      icmp_mode: deny
+      icmpv6_mode: deny
+      telemetry_level: info
+    summary: Service-aware TCP, UDP and SCTP drafts, with all-or-nothing ICMP choices.
+    requirements: Use native Cilium policies in Profiles for reviewed port rules. Legacy local draft fields are not applied; an open port alone does not grant DNS, identity or TLS access.
+    references: [https://docs.cilium.io/en/stable/security/policy/layer4/, https://docs.cilium.io/en/stable/configuration/sctp/]
+  - id: ip-filtering
+    dashboard_group: capability
+    name: IP filtering
+    logo: /static/logos/cilium.svg
+    category: Networking
+    stage: research
+    configuration:
+      ipv4_ingress_allow: []
+      ipv4_ingress_deny: []
+      ipv4_egress_allow: []
+      ipv4_egress_deny: []
+      ipv6_ingress_allow: []
+      ipv6_ingress_deny: []
+      ipv6_egress_allow: []
+      ipv6_egress_deny: []
+    summary: Separate IPv4 and IPv6 source/destination allow/deny lists.
+    requirements: Local external-IP/CIDR proposals only; no policy or IPv6 support is enabled. Cilium endpoint identities need label selectors, not Pod IP lists.
+    references: [https://docs.cilium.io/en/stable/security/policy/layer3/#ip-cidr-based]
+  - id: firewall-rules
+    dashboard_group: capability
+    name: Firewall rules
+    logo: /static/logos/kubernetes.svg
+    category: Networking
+    stage: research
+    configuration:
+      rules: []
+      rule_notes: ""
+      telemetry_level: info
+    summary: Cilium-shaped ingress/egress allow and deny rule drafts.
+    requirements: Connection tracking is not a per-rule stateful/stateless switch. Denies override allows; these drafts do not replace default-deny, DNS policy or inspected HTTPS.
+    references: [https://docs.cilium.io/en/stable/security/policy/, https://docs.cilium.io/en/stable/security/policy/deny/]
+  - id: workload-resources
+    dashboard_group: capability
+    name: Resource requests & limits
+    logo: /static/logos/kubernetes.svg
+    category: System
+    stage: research
+    configuration:
+      cpu_request: ""
+      memory_request: ""
+      cpu_limit: ""
+      memory_limit: ""
+    summary: Draft resource budgets for future workload templates.
+    requirements: No LimitRange, ResourceQuota or workload mutation is created.
+    references: [https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/]
+  - id: workload-logs
+    dashboard_group: capability
+    name: Application logs
+    logo: /static/logos/kubernetes.svg
+    category: Telemetry
+    stage: baseline
+    configuration:
+      mode: live-viewer-available
+      telemetry_level: info
+    summary: Bounded container stdout/stderr, with copy-only terminal recipes retained.
+    requirements: Live access needs an explicit connection. Logs can contain secrets and are not persisted. Application logs are separate from gVisor diagnostics, guest syscalls and Tetragon host events.
+    references: [https://kubernetes.io/docs/concepts/cluster-administration/logging/]
+  - id: workload-metrics
+    dashboard_group: capability
+    name: Metrics
+    logo: /static/logos/kubernetes.svg
+    category: Telemetry
+    stage: baseline
+    configuration:
+      mode: live-viewer-available
+    summary: Current node CPU/memory samples in the live viewer, with terminal recipes for node and pod metrics.
+    requirements: Explicit connection and the cluster's metrics API are required. Samples have no historical storage or monitoring backend.
+    references: [https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/]
+  - id: workload-traces
+    dashboard_group: capability
+    name: Application traces
+    logo: /static/logos/kubernetes.svg
+    category: Telemetry
+    stage: research
+    configuration:
+      enabled: false
+      telemetry_level: info
+    summary: Distributed application tracing and instrumentation are not implemented.
+    requirements: No instrumentation, tracing collector or trace backend is configured.
+    references: [https://opentelemetry.io/docs/concepts/signals/traces/]
+  - id: realtime-processing
+    dashboard_group: capability
+    name: Real-time processing
+    logo: /static/logos/kubernetes.svg
+    category: Telemetry
+    stage: research
+    configuration:
+      enabled: false
+      telemetry_level: info
+    summary: On-demand live streams and bounded viewing are available; cross-source processing remains planned.
+    requirements: Explicit cluster connection required for live viewing. No shared processing pipeline, external routing, event rules engine or automated response is implemented.
+    references: [https://opentelemetry.io/docs/collector/]
+  - id: forensics
+    dashboard_group: capability
+    name: Workload forensics
+    logo: /static/logos/kubernetes.svg
+    category: Security
+    stage: research
+    configuration:
+      implemented: false
+      output_directory: forensics/
+      include_sbom: true
+      include_snapshot: true
+      include_memory_dump: false
+    summary: Plan SBOM, filesystem snapshot and memory-dump collection.
+    requirements: No collector is installed or executed. Future collection needs scoped authorization, gVisor compatibility, redaction, storage limits and handling for sensitive evidence.
+    references: [https://kubernetes.io/docs/tasks/debug/]
+policies:
+  - source: assets/policies/workloads/default-deny.yaml
+    stage: baseline
+    notes: Repository baseline. Denies both directions unless another reviewed allow policy permits traffic.
+  - source: assets/policies/workloads/dns-https-allowlist.yaml
+    stage: baseline
+    notes: Repository baseline. Requires the Key Vault/CSI bootstrap and application trust in the lab CA.
+  - source: assets/policies/tetragon/file-monitoring.yaml
+    stage: draft
+    notes: Cluster-wide observation example; not installed automatically.
+  - source: assets/policies/tetragon/file-monitoring-enforce.yaml
+    stage: draft
+    notes: High impact. Sigkill enforcement in workloads; not installed automatically.
+  - source: assets/policies/cilium/http-visibility.yaml
+    stage: draft
+    notes: Broad ingress visibility example. This grants ingress and is not part of the default-deny deployment.
+  - source: assets/policies/kyverno/default-gvisor.yaml
+    stage: baseline
+    notes: Mandatory CEL workload mutation; omitted runtimeClassName becomes gvisor. Covers Pods, standard controller templates and CronJob templates explicitly.
+  - source: assets/policies/kyverno/require-gvisor.yaml
+    stage: baseline
+    notes: Enforced fail-closed validation; explicit non-gVisor runtimes are rejected. Workload Pod Security restricted remains enabled.
+  - source: assets/runtime/gvisor-runtimeclass.yaml
+    stage: baseline
+    notes: Scheduling is limited to installer-ready workload nodes. Missing runtime readiness must leave pods pending, never unsandboxed.
+  - source: assets/policies/kyverno/gvisor-backstop.yaml
+    stage: baseline
+    notes: Native API-server enforcement remains active even when the Kyverno webhook service is unavailable or deregistered.
+  - source: assets/policies/kyverno/gvisor-backstop-binding.yaml
+    stage: baseline
+    notes: Deny binding for the mandatory native runtime backstop.
+  - source: assets/policies/kyverno/namespace-security.yaml
+    stage: baseline
+    notes: Automatically labels non-system namespaces with restricted Pod Security; namespace naming is otherwise flexible.
+  - source: assets/policies/kyverno/namespace-backstop.yaml
+    stage: baseline
+    notes: Native API-server guard prevents namespace security-label removal when Kyverno is unavailable.
+  - source: assets/policies/kyverno/namespace-backstop-binding.yaml
+    stage: baseline
+    notes: Deny binding for non-system namespace security.
+links:
+  - name: Hubble UI
+    technology_id: hubble
+    url: http://127.0.0.1:12000
+    command: kubectl -n kube-system port-forward service/hubble-ui 12000:80
+  - name: Microsoft Sentinel portal
+    technology_id: sentinel
+    url: https://portal.azure.com/
+    command: Available only after opting in to monitoring.enabled. Select the workspace reported by mise run outputs.
+  - name: Allowed HTTPS test target
+    technology_id: dns
+    url: https://akingscote.co.uk/
+    command: Test from an explicitly deployed pod with the workload-trust CSI mount and SSL_CERT_FILE.

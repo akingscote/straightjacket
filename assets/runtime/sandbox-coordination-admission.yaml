@@ -1,0 +1,48 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: straightjacket-sandbox-coordination
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [sandbox.straightjacket.dev]
+        apiVersions: [v1alpha1]
+        operations: [CREATE, UPDATE, DELETE]
+        resources: [sandboxoperations, sandboxoperations/status, sandboxcontrols, sandboxcontrols/status]
+  variables:
+    - name: controller
+      expression: request.userInfo.username == 'system:serviceaccount:straightjacket-runtime:sandbox-controller'
+    - name: serviceAccount
+      expression: request.userInfo.username.startsWith('system:serviceaccount:')
+    - name: operation
+      expression: request.resource.resource == 'sandboxoperations'
+  validations:
+    - expression: >-
+        variables.operation || variables.controller
+      message: Only the sandbox controller may create, modify or delete the ownership ledger.
+    - expression: >-
+        !has(request.subResource) || request.subResource != 'status' || variables.controller
+      message: Only the sandbox controller may publish lifecycle status.
+    - expression: >-
+        !variables.operation || request.operation != 'CREATE' ||
+        (!has(object.spec.coordination) || object.spec.coordination.requestedBy == request.userInfo.username)
+      message: requestedBy must match the authenticated Kubernetes requester.
+    - expression: >-
+        !variables.operation || request.operation != 'CREATE' ||
+        !variables.serviceAccount ||
+        (has(object.spec.coordination) && object.spec.coordination.protocolVersion == 1 &&
+         object.spec.action in ['pause', 'resume'])
+      message: Service accounts must use protocol-1 coordinated pause or named-hold resume; legacy actions and snapshots are forbidden.
+    - expression: >-
+        request.operation != 'UPDATE' ||
+        (has(request.subResource) && request.subResource == 'status') ||
+        object.spec == oldObject.spec
+      message: Sandbox operation and control specifications are immutable.
+    - expression: >-
+        variables.operation || request.operation != 'DELETE' ||
+        (has(oldObject.status) && oldObject.status.ownership == 'known' &&
+         size(oldObject.status.holds) == 0 &&
+         (!has(oldObject.status.pendingAction) || oldObject.status.pendingAction == null) &&
+         oldObject.status.runtime.state == 'running')
+      message: Active or unresolved ownership ledgers cannot be deleted.

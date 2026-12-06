@@ -1,0 +1,26 @@
+{
+  "content_digest": "0149c1fc42290a4d2928b12a3b34cda883f367812ba7d4160b8de09b68f4b7dc",
+  "document": {
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "NetworkPolicy",
+    "metadata": {
+      "name": "default-deny",
+      "namespace": "workloads"
+    },
+    "spec": {
+      "egress": [],
+      "ingress": [],
+      "podSelector": {},
+      "policyTypes": [
+        "Ingress",
+        "Egress"
+      ]
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "networkpolicy-default-deny-b9754d8d46be8c90cb25",
+  "name": "NetworkPolicy/workloads/default-deny",
+  "semantic_version": "0.0.1",
+  "updated_at": "2026-11-18T17:56:43.224374+00:00",
+  "version": 1
+}

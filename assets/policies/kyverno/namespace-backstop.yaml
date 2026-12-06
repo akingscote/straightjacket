@@ -1,0 +1,22 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: straightjacket-namespace-security
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+  matchConditions:
+    - name: non-system-namespace
+      expression: >-
+        !(object.metadata.name in ["kube-system", "kube-public", "kube-node-lease", "cilium-secrets", "kyverno", "straightjacket-system", "straightjacket-runtime", "straightjacket-processing"])
+  validations:
+    - message: Non-system namespaces must enforce restricted Pod Security.
+      expression: >-
+        has(object.metadata.labels) &&
+        "pod-security.kubernetes.io/enforce" in object.metadata.labels &&
+        object.metadata.labels["pod-security.kubernetes.io/enforce"] == "restricted"

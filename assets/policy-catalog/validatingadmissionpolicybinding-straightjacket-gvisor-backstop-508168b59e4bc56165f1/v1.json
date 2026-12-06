@@ -1,0 +1,22 @@
+{
+  "content_digest": "262f6b9a8aad597a18037b264857ed3fdd437b4c5c40008a9eb993fa8fcb9786",
+  "document": {
+    "apiVersion": "admissionregistration.k8s.io/v1",
+    "kind": "ValidatingAdmissionPolicyBinding",
+    "metadata": {
+      "name": "straightjacket-gvisor-backstop"
+    },
+    "spec": {
+      "policyName": "straightjacket-gvisor-backstop",
+      "validationActions": [
+        "Deny"
+      ]
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "validatingadmissionpolicybinding-straightjacket-gvisor-backstop-508168b59e4bc56165f1",
+  "name": "ValidatingAdmissionPolicyBinding//straightjacket-gvisor-backstop",
+  "semantic_version": "0.0.1",
+  "updated_at": "2026-11-18T17:56:42.765085+00:00",
+  "version": 1
+}

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="390" viewBox="0 0 1000 390" role="img" aria-labelledby="title description">
+  <title id="title">Selected external egress DNS and TLS inspection topology</title>
+  <desc id="description">A gVisor workload sends DNS through Cilium's DNS proxy and kube-dns. Allowed HTTPS is redirected by Cilium to Envoy, which terminates lab-trusted TLS and verifies TLS to the external origin. This does not grant internal Pod connectivity.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#0f766e"/></marker></defs>
+  <rect width="1000" height="390" rx="20" fill="#f8fafc"/>
+  <g font-family="ui-sans-serif,system-ui,sans-serif" fill="#0f172a">
+    <text x="32" y="40" font-size="21" font-weight="700">External egress: DNS policy + inspected HTTPS</text>
+    <text x="32" y="66" font-size="13" fill="#64748b">REFERENCE ONLY - exact deployed domains and trust must be inspected separately</text>
+    <rect x="30" y="125" width="180" height="130" rx="12" fill="#ecfdf5" stroke="#99f6e4"/>
+    <text x="50" y="158" font-size="17" font-weight="700">Workload Pod</text>
+    <text x="50" y="187" font-size="13">Mandatory gVisor</text>
+    <text x="50" y="212" font-size="13">Explicit CA trust</text>
+    <text x="50" y="237" font-size="13">Selected workload</text>
+    <rect x="265" y="103" width="225" height="160" rx="12" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="285" y="135" font-size="17" font-weight="700">Cilium</text>
+    <text x="285" y="163" font-size="13">DNS proxy: UDP/TCP 53</text>
+    <text x="285" y="188" font-size="13">Exact FQDN / peer / port</text>
+    <text x="285" y="213" font-size="13">Default-deny boundary</text>
+    <text x="285" y="238" font-size="13">Redirect allowed TLS</text>
+    <rect x="545" y="125" width="195" height="130" rx="12" fill="#faf5ff" stroke="#d8b4fe"/>
+    <text x="565" y="158" font-size="17" font-weight="700">Envoy</text>
+    <text x="565" y="187" font-size="13">Terminate lab TLS</text>
+    <text x="565" y="212" font-size="13">Inspect permitted HTTP</text>
+    <text x="565" y="237" font-size="13">Verify upstream TLS</text>
+    <rect x="795" y="125" width="175" height="130" rx="12" fill="#fff7ed" stroke="#fed7aa"/>
+    <text x="815" y="158" font-size="17" font-weight="700">External origin</text>
+    <text x="815" y="187" font-size="13">Exact server name</text>
+    <text x="815" y="212" font-size="13">Valid upstream cert</text>
+    <text x="815" y="237" font-size="13">HTTPS / TCP 443</text>
+    <path d="M210 190H257M490 190H537M740 190H787" stroke="#0f766e" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="32" y="310" font-size="13" fill="#475569">DNS is not a web-only protocol. Cilium's DNS proxy, not Envoy, enforces the UDP/TCP DNS rules.</text>
+    <text x="32" y="335" font-size="13" fill="#475569">DoH, DoT, QUIC, mTLS and certificate pinning need explicit policy/compatibility decisions; no implicit bypass.</text>
+    <text x="32" y="360" font-size="13" fill="#475569">Pod-pair controls and external-egress controls can coexist. Collection detail and event severity are separate.</text>
+  </g>
+</svg>

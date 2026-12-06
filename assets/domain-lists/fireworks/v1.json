@@ -1,0 +1,13 @@
+{
+  "description": "Shared inference API example. Dedicated deployments and external storage may need additional reviewed domains.",
+  "domains": [
+    "api.fireworks.ai"
+  ],
+  "id": "fireworks",
+  "name": "Fireworks",
+  "references": [
+    "https://docs.fireworks.ai/tools-sdks/openai-compatibility"
+  ],
+  "updated_at": "2026-11-18T14:34:04.649805+00:00",
+  "version": 1
+}

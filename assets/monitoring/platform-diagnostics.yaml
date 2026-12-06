@@ -1,0 +1,38 @@
+aks:
+  logs:
+    - category: kube-apiserver
+      enabled: true
+    - category: kube-controller-manager
+      enabled: true
+    - category: kube-scheduler
+      enabled: true
+    - category: cluster-autoscaler
+      enabled: true
+    - category: kube-audit-admin
+      enabled: true
+  metrics:
+    - category: AllMetrics
+      enabled: true
+keyvault:
+  logs:
+    - category: AuditEvent
+      enabled: true
+  metrics:
+    - category: AllMetrics
+      enabled: true
+storage-account:
+  logs: []
+  metrics:
+    - category: Transaction
+      enabled: true
+storage-service:
+  logs:
+    - category: StorageRead
+      enabled: true
+    - category: StorageWrite
+      enabled: true
+    - category: StorageDelete
+      enabled: true
+  metrics:
+    - category: Transaction
+      enabled: true

@@ -1,0 +1,90 @@
+config:
+  azure-native:subscriptionId: REPLACE_WITH_SUBSCRIPTION_ID
+  azure-native:tenantId: REPLACE_WITH_TENANT_ID
+  straightjacket:name: straightjacket-dev
+  straightjacket:location: uksouth
+  # Resolve once per deployment; use development:1 or CUSTOM_ID:VERSION to pin.
+  straightjacket:profile: development:latest
+  straightjacket:network:
+    vnet_cidr: 192.168.0.0/24
+    system_subnet_cidr: 192.168.0.0/25
+    workload_subnet_cidr: 192.168.0.128/25
+    pod_cidr: 10.100.0.0/18
+    service_cidr: 10.101.0.0/20
+    dns_service_ip: 10.101.0.10
+  straightjacket:cluster:
+    # Shared Gen2 nodes; confirm DSv4 quota and availability in your subscription.
+    vm_size: Standard_D2s_v4
+    system_vm_size: Standard_D4s_v4
+    # Non-HA dev opt-in; validate regional AKS support before deployment.
+    system_nodes: 1
+    # Initial count; AKS owns the running count when autoscaling is enabled.
+    workload_nodes: 1
+    workload_autoscaling_enabled: true
+    workload_min_nodes: 1
+    workload_max_nodes: 2
+    # Omit kubernetes_version to use the region's AKS default.
+    # Replace this with your public IP /32 for a restricted API server.
+    authorized_ip_ranges: ["0.0.0.0/0"]
+  straightjacket:processing:
+    # Infrastructure only; engine deployment requires its own separate opt-in.
+    # Shares the workload subnet, NOT a separate cluster/security trust boundary.
+    # Always-on reservation guards deny new reserved-namespace Pods/bindings and
+    # namespace creation while disabled, plus explicit clusterwide network deny.
+    enabled: false
+    # REQUIRED when enabled: choose capacity for Kafka/Flink/databases + engine.
+    # Confirm the real VM-family, regional and three-pool surge quotas first.
+    # No inherited D2 size or silent resizing. Dedicated Hosts are not supported.
+    vm_size: null
+    nodes: 1
+    autoscaling_enabled: true
+    min_nodes: 1
+    max_nodes: 2
+  straightjacket:dedicated_host:
+    # Dev uses shared hardware. Opting in reserves and bills an entire physical server.
+    enabled: false
+    sku: Dsv5-Type1
+    count: 1
+    # Used only in dedicated mode; null = regional, or quote a zone such as "1".
+    zone: null
+  straightjacket:monitoring:
+    # Opt in only when Azure log-ingestion and Sentinel charges are intended.
+    enabled: false
+    # Preferred explicit levels: off, platform, runtime.
+    # For platform defaults, replace enabled above with: level: platform
+    # platform: AKS + Key Vault diagnostics and Log Analytics only.
+    # runtime: platform diagnostics + Container Insights and Sentinel.
+    # storage_resource_ids may list exact owned Storage account/service IDs.
+  straightjacket:addons:
+    cilium_version: 1.20.4
+    tetragon_version: 1.8.0
+    kyverno_version: 3.10.0
+  straightjacket:sandbox:
+    release: "20261109.0"
+    sha512: 1a6b8f74c37b4931ef473f67ec1f601690855bedc52ac709f2fac965c69677aa0426ef44598d8eee1aed72cfdb9df87a2a5f352cb3348880fc61a7732bc10f2a
+  straightjacket:sandbox_controller:
+    # Disabled by default. Enabling adds a dedicated identity/RBAC, node agent,
+    # and a private LRS Storage account with a UUID-derived globally unique name.
+    enabled: false
+    storage_container: sandbox-snapshots
+    # Optional: read/download and user-delegation SAS for the Pulumi caller only.
+    # Other operators need their own reviewed account-scoped Blob Data Reader role.
+    grant_deployer_downloads: false
+  straightjacket:credential_gateway:
+    # Optional generic HTTP credential injection. The control plane and one
+    # internal-only Envoy data plane run on the existing system pool.
+    # This installs no routes, provider Secrets or external gateway access.
+    enabled: false
+    version: v1.10.0
+  straightjacket:workload:
+    # Optional pre-created namespace/CSI example, not the workload enforcement scope.
+    # Every namespace not listed in system_namespaces output is a workload namespace.
+    namespace: workloads
+    # Exact inspected-HTTPS/certificate destinations. DNS lists belong to the profile.
+    allowed_domains: [akingscote.co.uk]
+  straightjacket:pki:
+    certificate_revision: 1
+    rotation_poll_interval: 2m
+    # Certificate SANs only; does not grant DNS/egress to these hosts.
+    # Transparent credentials can use [api.openai.com] with a separate scoped binding.
+    additional_domains: []

@@ -1,0 +1,12 @@
+{
+  "description": "Illustrative example.com endpoints; replace with your application's reviewed domains.",
+  "domains": [
+    "api.example.com",
+    "cdn.example.com"
+  ],
+  "id": "application",
+  "name": "Example application",
+  "references": [],
+  "updated_at": "2026-11-18T14:34:04.656904+00:00",
+  "version": 1
+}

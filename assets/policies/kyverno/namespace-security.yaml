@@ -1,0 +1,32 @@
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: secure-non-system-namespaces
+spec:
+  failurePolicy: Fail
+  evaluation:
+    admission:
+      enabled: true
+    mutateExisting:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+  matchConditions:
+    - name: non-system-namespace
+      expression: >-
+        !(object.metadata.name in ["kube-system", "kube-public", "kube-node-lease", "cilium-secrets", "kyverno", "straightjacket-system", "straightjacket-runtime", "straightjacket-processing"])
+  targetMatchConditions:
+    - name: non-system-target
+      expression: >-
+        !(object.metadata.name in ["kube-system", "kube-public", "kube-node-lease", "cilium-secrets", "kyverno", "straightjacket-system", "straightjacket-runtime", "straightjacket-processing"])
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          has(object.metadata.labels) ?
+          [JSONPatch{op: "add", path: "/metadata/labels/pod-security.kubernetes.io~1enforce", value: "restricted"}] :
+          [JSONPatch{op: "add", path: "/metadata/labels", value: {"pod-security.kubernetes.io/enforce": "restricted"}}]

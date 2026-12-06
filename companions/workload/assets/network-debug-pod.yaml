@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sj-network-debug
+  namespace: workloads
+  labels:
+    app: straightjacket-network-debug
+spec:
+  runtimeClassName: gvisor
+  nodeSelector:
+    agentpool: workloads
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10000
+    runAsGroup: 10000
+    seccompProfile:
+      type: RuntimeDefault
+  dnsConfig:
+    options:
+      - name: ndots
+        value: "1"
+  containers:
+    - name: toolbox
+      image: wbitt/network-multitool:3.24.4-openshift@sha256:8c30db3e1072272ac1c347d74efdfd0cb56fe674afe3aefc84e63d609dcbf56b
+      command: [sleep, infinity]
+      workingDir: /tmp
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: [ALL]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 500m
+          memory: 256Mi
+      env:
+        - name: CURL_CA_BUNDLE
+          value: /mnt/trust/ca.crt
+        - name: SSL_CERT_FILE
+          value: /mnt/trust/ca.crt
+      volumeMounts:
+        - name: trust
+          mountPath: /mnt/trust
+          readOnly: true
+        - name: temporary
+          mountPath: /tmp
+  volumes:
+    - name: trust
+      configMap:
+        name: lab-root-ca
+    - name: temporary
+      emptyDir:
+        sizeLimit: 64Mi

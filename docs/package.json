@@ -1,0 +1,21 @@
+{
+  "name": "straightjacket-docs",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vitepress dev --host 127.0.0.1",
+    "build": "vitepress build && node scripts/check-links.mjs",
+    "preview": "vitepress preview",
+    "check": "prettier --check .vitepress/config.mts .vitepress/theme package.json playwright.config.ts scripts tests ../.github/workflows/docs.yml",
+    "format": "prettier --write .vitepress/config.mts .vitepress/theme package.json playwright.config.ts scripts tests ../.github/workflows/docs.yml",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "prettier": "3.10.1",
+    "vitepress": "1.6.4"
+  }
+}

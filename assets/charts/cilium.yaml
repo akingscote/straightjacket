@@ -1,0 +1,69 @@
+kubeProxyReplacement: true
+k8sServicePort: 443
+aksbyocni:
+  enabled: true
+nodeinit:
+  enabled: true
+operator:
+  replicas: 2
+  tolerations:
+    - key: CriticalAddonsOnly
+      operator: Exists
+      effect: NoSchedule
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+    - key: node-role.kubernetes.io/master
+      operator: Exists
+    - key: node.kubernetes.io/not-ready
+      operator: Exists
+    - key: node.cloudprovider.kubernetes.io/uninitialized
+      operator: Exists
+    - key: node.cilium.io/agent-not-ready
+      operator: Exists
+  prometheus:
+    enabled: true
+envoy:
+  enabled: true
+envoyConfig:
+  enabled: true
+ingressController:
+  enabled: false
+gatewayAPI:
+  enabled: true
+l7Proxy: true
+loadBalancer:
+  l7:
+    backend: envoy
+prometheus:
+  enabled: true
+hubble:
+  enabled: true
+  redact:
+    enabled: true
+    http:
+      urlQuery: true
+      userInfo: true
+      headers:
+        allow: [traceparent, tracestate]
+  relay:
+    enabled: true
+    tolerations:
+      - key: CriticalAddonsOnly
+        operator: Exists
+        effect: NoSchedule
+  ui:
+    enabled: true
+    tolerations:
+      - key: CriticalAddonsOnly
+        operator: Exists
+        effect: NoSchedule
+  metrics:
+    enableOpenMetrics: true
+    enabled:
+      - dns
+      - drop
+      - tcp
+      - flow
+      - port-distribution
+      - icmp
+      - "httpV2:exemplars=true;labelsContext=source_ip,source_namespace,source_workload,destination_ip,destination_namespace,destination_workload,traffic_direction"

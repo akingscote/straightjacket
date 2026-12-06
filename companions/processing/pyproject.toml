@@ -1,0 +1,47 @@
+[project]
+name = "straightjacket-processing-companion"
+version = "0.1.0"
+description = "Local companion for one explicitly configured Straightjacket processing engine"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.34,<1",
+  "httpx>=0.28,<1",
+  "straightjacket-telemetry",
+]
+
+[project.scripts]
+straightjacket-processing-companion = "straightjacket_engine_console.__main__:main"
+
+[tool.uv.sources]
+straightjacket-telemetry = { path = "../../runtime-telemetry", editable = true }
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1", "mypy>=1.15,<2", "playwright>=1.50,<2"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/straightjacket_engine_console"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "tests", "pyproject.toml", "uv.lock", "README.md", "connection.example.json"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["browser: real Chromium UI workflow with a fake engine"]

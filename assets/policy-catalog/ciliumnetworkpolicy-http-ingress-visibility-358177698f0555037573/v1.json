@@ -1,0 +1,70 @@
+{
+  "content_digest": "00fee78f52e86b9d803d88ace9ea0c45249ab400d156a91d9ef3b316c2ee42da",
+  "document": {
+    "apiVersion": "cilium.io/v2",
+    "kind": "CiliumNetworkPolicy",
+    "metadata": {
+      "name": "http-ingress-visibility",
+      "namespace": "workloads"
+    },
+    "spec": {
+      "endpointSelector": {
+        "matchLabels": {}
+      },
+      "ingress": [
+        {
+          "fromEntities": [
+            "all"
+          ]
+        },
+        {
+          "toPorts": [
+            {
+              "ports": [
+                {
+                  "port": "80",
+                  "protocol": "TCP"
+                },
+                {
+                  "port": "8080",
+                  "protocol": "TCP"
+                },
+                {
+                  "port": "8081",
+                  "protocol": "TCP"
+                },
+                {
+                  "port": "3000",
+                  "protocol": "TCP"
+                },
+                {
+                  "port": "3002",
+                  "protocol": "TCP"
+                },
+                {
+                  "port": "30669",
+                  "protocol": "TCP"
+                },
+                {
+                  "port": "30598",
+                  "protocol": "TCP"
+                }
+              ],
+              "rules": {
+                "http": [
+                  {}
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "ciliumnetworkpolicy-http-ingress-visibility-358177698f0555037573",
+  "name": "CiliumNetworkPolicy/workloads/http-ingress-visibility",
+  "semantic_version": "0.0.1",
+  "updated_at": "2026-11-18T17:56:43.171306+00:00",
+  "version": 1
+}

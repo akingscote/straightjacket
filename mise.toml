@@ -1,0 +1,283 @@
+[tools]
+pulumi = "3.276.0"
+python = "3.12.13"
+uv = "0.8.8"
+helm = "3.19.0"
+cfssl = "1.7.1"
+k9s = "0.51.0"
+kyverno = "1.20.0"
+
+[tasks.setup]
+description = "Install the locked Python dependencies"
+depends = ["generate-sdk"]
+run = "uv sync --locked"
+
+[tasks.generate-sdk]
+description = "Generate the pinned AKS preview API SDK"
+run = "pulumi package add azure-native@3.30.0 containerservice 2026-05-02-preview --language python"
+
+[tasks.fmt]
+description = "Format Python code"
+run = "uv run --locked ruff format src infra tests profile-bundles/src"
+
+[tasks.check]
+description = "Check formatting, lint, types and infrastructure tests"
+run = [
+  "uv run --locked ruff format --check src infra tests profile-bundles/src",
+  "uv run --locked ruff check src infra tests profile-bundles/src",
+  "uv run --locked mypy src infra profile-bundles/src",
+  "uv run --locked pytest",
+]
+
+[tasks.preview]
+description = "Preview the selected Pulumi stack"
+dir = "infra"
+run = "pulumi preview"
+
+[tasks.up]
+description = "Deploy the selected Pulumi stack (interactive approval)"
+dir = "infra"
+run = "pulumi up"
+
+[tasks.destroy]
+description = "Destroy the selected Pulumi stack (interactive approval)"
+dir = "infra"
+run = "pulumi destroy"
+
+[tasks.outputs]
+description = "Show non-secret stack outputs"
+dir = "infra"
+run = "pulumi stack output"
+
+[tasks.kubeconfig]
+description = "Fetch credentials for the selected stack using Azure CLI"
+dir = "infra"
+run = '''
+az aks get-credentials \
+  --subscription "$(pulumi config get azure-native:subscriptionId)" \
+  --resource-group "$(pulumi stack output resource_group_name)" \
+  --name "$(pulumi stack output cluster_name)" \
+  --overwrite-existing
+'''
+
+[tasks.pki-sync]
+description = "Generate/renew lab certificates and import them into the selected stack's Key Vault"
+run = '''
+uv run --locked python -m straightjacket.pki bootstrap \
+  --directory "$(pulumi -C infra stack output pki_directory)" \
+  --vault-name "$(pulumi -C infra stack output key_vault_name)" \
+  --subscription "$(pulumi -C infra config get azure-native:subscriptionId)" \
+  --domains "$(pulumi -C infra stack output inspection_certificate_domains --json)" \
+  --revision "$(pulumi -C infra stack output certificate_revision)"
+'''
+
+[tasks.companion-setup]
+description = "Install the independent companion app dependencies"
+dir = "companions/workload"
+run = "uv sync --locked"
+
+[tasks.companion]
+description = "Run the local companion app at http://127.0.0.1:8000"
+dir = "companions/workload"
+run = "uv run --locked python -m straightjacket_companion"
+
+[tasks.companion-live]
+description = "Alias for the local cluster management companion"
+dir = "companions/workload"
+run = "uv run --locked python -m straightjacket_companion"
+
+[tasks.companion-live-setup]
+description = "Install the reviewed companion CLI pins (also available from Connection setup)"
+dir = "companions/workload"
+run = "mise -E live install"
+
+[tasks.companion-check]
+description = "Check the independent companion app"
+dir = "companions/workload"
+run = [
+  "uv run --locked ruff format --check src tests",
+  "uv run --locked ruff check src tests",
+  "uv run --locked mypy src",
+  "uv run --locked pytest -m 'not browser'",
+]
+
+[tasks.sandbox-controller-check]
+description = "Check the standalone node-local sandbox controller"
+dir = "sandbox-controller"
+run = [
+  "uv run --locked ruff format --check src tests",
+  "uv run --locked ruff check src tests",
+  "uv run --locked mypy src",
+  "uv run --locked pytest -q",
+]
+
+[tasks.telemetry-setup]
+description = "Install independent runtime telemetry dependencies"
+dir = "runtime-telemetry"
+run = "uv sync --locked"
+
+[tasks.telemetry]
+description = "Run the independent gVisor telemetry client"
+dir = "runtime-telemetry"
+run = "mise -E live exec -- uv run --locked straightjacket-telemetry"
+
+[tasks.telemetry-tools]
+description = "Install the independent telemetry CLI pins without the companion app"
+run = "mise -C runtime-telemetry -E live install kubectl aqua:cilium/hubble go azure-cli http:kubelogin"
+
+[tasks.sj-setup]
+description = "Explicitly install the independent Go CLI tool pins and fetch locked modules"
+run = [
+  "mise -C cli install",
+  "mise -C cli exec -- go mod download",
+]
+
+[tasks.sj]
+description = "Run the independent Go/Cobra Straightjacket CLI"
+run = "mise -C cli exec -- go run ./cmd/sj"
+
+[tasks.sj-build]
+description = "Build the independent sj binary; no cluster changes"
+run = '''
+runtime_root="$(pwd)"
+runtime_mise="$(command -v mise)"
+mise -C cli exec -- go build -trimpath \
+  -ldflags "-X 'github.com/akingscote/straightjacket/cli/pkg/command.RuntimeRepository=$runtime_root' -X 'github.com/akingscote/straightjacket/cli/pkg/command.RuntimeMise=$runtime_mise'" \
+  -o .data/bin/sj ./cmd/sj
+'''
+
+[tasks.sj-check]
+description = "Check formatting, vet and race-tested independent CLI behavior"
+run = [
+  "mise -C cli exec -- go run ./internal/checkfmt",
+  "mise -C cli exec -- go vet ./...",
+  "mise -C cli exec -- go test -race ./...",
+]
+
+[tasks.telemetry-check]
+description = "Check the independent runtime telemetry interface"
+dir = "runtime-telemetry"
+run = [
+  "uv run --locked ruff format --check src tests",
+  "uv run --locked ruff check src tests",
+  "uv run --locked mypy src",
+  "uv run --locked pytest",
+]
+
+[tasks.network-telemetry]
+description = "Run independent network controllers or a concurrent telemetry consumer"
+dir = "runtime-telemetry"
+run = "uv run --locked straightjacket-network"
+
+[tasks.node-pcap]
+description = "Explicit bounded node-wide capture sessions, independent of sandbox collectors"
+dir = "runtime-telemetry"
+run = "uv run --locked python -m straightjacket_telemetry.node_pcap"
+
+[tasks.companion-browser]
+description = "Verify the companion app in Chromium"
+dir = "companions/workload"
+run = "uv run --locked pytest -m browser"
+
+[tasks.agent-swarm-check]
+description = "Verify twelve AutoGen workers with a fake internal HTTP gateway"
+dir = "companions/workload/assets/agent-swarm"
+run = [
+  "uv run --locked ruff format --check src tests",
+  "uv run --locked ruff check src tests",
+  "uv run --locked mypy src",
+  "uv run --locked pytest",
+]
+
+[tasks.companion-css]
+description = "Build the companion's bundled Tailwind stylesheet"
+dir = "companions/workload"
+run = "npm run build:css"
+
+[tasks.companion-collector-check]
+description = "Check the fixed observational HTTP collector"
+dir = "companions/workload"
+run = [
+  "mise -E live exec -- go -C ../../runtime-telemetry/collectors/http vet ./...",
+  "mise -E live exec -- go -C ../../runtime-telemetry/collectors/http test -race ./...",
+]
+
+[tasks.engine-setup]
+description = "Install the independent engine's locked Python dependencies"
+run = "uv sync --project correlation-engine --locked"
+
+[tasks.engine-tools]
+description = "Explicitly install the independent engine's host CLI pins"
+run = "mise -C correlation-engine install kubectl azure-cli http:kubelogin"
+
+[tasks.engine-console-setup]
+description = "Install the separate processing companion environment"
+dir = "companions/processing"
+run = "uv sync --locked"
+
+[tasks.engine-console]
+description = "Run the processing companion on localhost:8001"
+dir = "companions/processing"
+run = "uv run --locked python -m straightjacket_engine_console"
+
+[tasks.engine-console-check]
+description = "Check the independent processing companion without cloud access"
+dir = "companions/processing"
+run = [
+  "uv run --locked ruff format --check src tests",
+  "uv run --locked ruff check src tests",
+  "uv run --locked mypy src",
+  "uv run --locked pytest -m 'not browser'",
+]
+
+[tasks.engine-console-browser]
+description = "Exercise processing companion UI with a fake engine"
+dir = "companions/processing"
+run = "uv run --locked pytest -m browser"
+
+[tasks.engine-check]
+description = "Check engine contracts, real temporary PostgreSQL and Python services"
+run = [
+  "uv run --project correlation-engine --locked ruff format --check correlation-engine/src correlation-engine/tests",
+  "uv run --project correlation-engine --locked ruff check correlation-engine/src correlation-engine/tests",
+  "uv run --project correlation-engine --locked mypy correlation-engine/src",
+  "uv run --project correlation-engine --locked pytest correlation-engine/tests",
+]
+
+[tasks.engine-build]
+description = "Build the independent Python package and real Flink job; no deployment"
+run = [
+  "uv build correlation-engine --out-dir correlation-engine/dist",
+  "mise -C correlation-engine exec -- mvn -B -f flink/pom.xml test package",
+]
+
+[tasks.engine]
+description = "Run an explicit independent engine service or bridge"
+run = "uv run --project correlation-engine --locked straightjacket-engine"
+
+[tasks.engine-e2e]
+description = "Verify real AKS processing with replay-only fixtures; requires reviewed deployment"
+run = "uv run --project correlation-engine --locked python -m straightjacket_engine.e2e"
+
+[tasks.engine-milestone]
+description = "Plan or run the bounded real Ubuntu-to-eight-source milestone with owned cleanup"
+run = "uv run --project correlation-engine --locked python -m straightjacket_engine.milestone_run"
+
+[tasks.engine-node-metrics]
+description = "Independently sample verified workload/engine node metrics; explicit private config required"
+run = "uv run --project correlation-engine --locked python -m straightjacket_engine.node_metrics"
+
+[tasks.engine-infra-setup]
+description = "Install the separate processing-infrastructure environment; no stack initialization"
+dir = "correlation-engine/infra"
+run = "uv sync --locked"
+
+[tasks.engine-infra-check]
+description = "Check independent processing infrastructure with offline mocks"
+dir = "correlation-engine/infra"
+run = [
+  "uv run --locked ruff format --check src tests __main__.py",
+  "uv run --locked ruff check src tests __main__.py",
+  "uv run --locked mypy src __main__.py",
+  "uv run --locked pytest",
+]

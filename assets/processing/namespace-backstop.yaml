@@ -1,0 +1,28 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: straightjacket-processing-namespace
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+  matchConditions:
+    - name: reserved-processing-namespace
+      expression: object.metadata.name == "straightjacket-processing"
+  variables:
+    - name: processingEnabled
+      expression: "false"
+  validations:
+    - message: Creating the reserved processing namespace requires explicit processing enablement.
+      expression: variables.processingEnabled || request.operation != "CREATE"
+    - message: The reserved processing namespace must enforce restricted Pod Security.
+      expression: >-
+        has(object.metadata.labels) &&
+        "pod-security.kubernetes.io/enforce" in object.metadata.labels &&
+        object.metadata.labels["pod-security.kubernetes.io/enforce"] == "restricted" &&
+        "pod-security.kubernetes.io/enforce-version" in object.metadata.labels &&
+        object.metadata.labels["pod-security.kubernetes.io/enforce-version"] == "latest"

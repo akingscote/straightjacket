@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Straightjacket | Processing companion</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script type="module" src="/static/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div id="companion-switcher" class="companion-switcher">
+          <a
+            class="brand"
+            href="/"
+            aria-label="Straightjacket processing companion"
+          >
+            <strong class="brand-name"
+              >Straightjacket<span>Processing companion</span></strong
+            >
+            <strong class="brand-short" aria-hidden="true">Processing</strong>
+          </a>
+          <button
+            id="companion-menu-trigger"
+            class="companion-menu-trigger"
+            type="button"
+            aria-label="Switch companion"
+            aria-expanded="false"
+            aria-haspopup="menu"
+            aria-controls="companion-menu"
+            title="Switch companion"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <path
+                d="m4 6 4 4 4-4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+          <div
+            id="companion-menu"
+            class="companion-menu"
+            role="menu"
+            aria-label="Companion apps"
+            hidden
+          >
+            <a
+              role="menuitem"
+              href="http://127.0.0.1:8000"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Straightjacket Companion<span aria-hidden="true"> ↗</span></a
+            >
+          </div>
+        </div>
+        <nav class="topnav" aria-label="Primary navigation">
+          <a class="nav active" href="#signals-panel" aria-current="page"
+            >Signals</a
+          >
+        </nav>
+        <div class="cluster-controls">
+          <div class="engine-status">
+            <svg
+              class="cluster-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <path
+                d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z M4 7.5l8 4.5 8-4.5 M12 12v9"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <div class="engine-status-text">
+              <strong id="selected-cluster-name"
+                >Configured processing engine</strong
+              >
+              <span id="engine-state" role="status"
+                >Checking connection...</span
+              >
+            </div>
+          </div>
+          <button
+            id="engine-connect"
+            type="button"
+            class="header-action"
+            aria-label="Retry engine connection"
+            title="Retry engine connection"
+          >
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <path
+                d="M16 8a6 6 0 0 0-10-3L3 8m0-4v4h4m-3 4a6 6 0 0 0 10 3l3-3m0 4v-4h-4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span>Retry connection</span>
+          </button>
+          <button
+            id="engine-disconnect"
+            type="button"
+            class="header-action"
+            aria-label="Disconnect engine"
+            title="Disconnect engine"
+            hidden
+          >
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <path
+                d="M5 3v4m6-4v4M3 7h10v2a5 5 0 0 1-5 5v3m-5-5L17 3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span>Disconnect</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <h1>Signals</h1>
+      <p class="intro">
+        Logs, events and processing tools for this engine. Workload policies and
+        sandbox controls stay in the separate workload companion.
+      </p>
+      <div id="console-error" class="error" role="alert"></div>
+      <p id="network-readiness" class="notice" role="status">
+        Network platform readiness has not been checked.
+      </p>
+      <section id="signals-panel" aria-label="Signals">
+        <div class="signals-dashboards">
+          <article class="card dashboard-card" data-interface="grafana">
+            <div class="dashboard-card-heading">
+              <img
+                src="/static/logos/grafana.svg"
+                width="40"
+                height="40"
+                alt=""
+              />
+              <div>
+                <h2>Grafana</h2>
+                <p>
+                  Source activity, network destinations, blocked traffic, node
+                  resources and incident review.
+                </p>
+              </div>
+            </div>
+            <p id="grafana-state" role="status">Opens in a new tab.</p>
+            <div class="card-actions">
+              <button id="grafana-connect" type="button">Open Grafana ↗</button>
+              <a
+                id="grafana-open"
+                class="button"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden
+                >Open Grafana ↗</a
+              >
+              <button
+                id="grafana-disconnect"
+                type="button"
+                class="secondary"
+                hidden
+              >
+                Close access
+              </button>
+            </div>
+            <details class="dashboard-help">
+              <summary>Certificate and sign-in help</summary>
+              <p>
+                Grafana uses the engine's HTTPS certificate. Import the public
+                engine CA into your browser's certificate authorities if it is
+                not trusted. Do not bypass certificate warnings.
+              </p>
+              <a id="grafana-ca" download="straightjacket-engine-ca.crt" hidden
+                >Download public engine CA</a
+              >
+              <p>
+                Viewer access needs no login when enabled. Administration uses
+                your existing Grafana login; this app never reads it.
+              </p>
+            </details>
+          </article>
+          <article class="card dashboard-card" data-interface="flink">
+            <div class="dashboard-card-heading">
+              <img
+                src="/static/logos/flink.png"
+                width="40"
+                height="40"
+                alt=""
+              />
+              <div>
+                <h2>Apache Flink</h2>
+                <p>Jobs, checkpoints and backpressure.</p>
+              </div>
+            </div>
+            <p id="flink-state" role="status">Opens in a new tab.</p>
+            <div class="card-actions">
+              <button id="flink-connect" type="button">Open Flink ↗</button>
+              <a
+                id="flink-open"
+                class="button"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden
+                >Open Flink ↗</a
+              >
+              <button
+                id="flink-disconnect"
+                type="button"
+                class="secondary"
+                hidden
+              >
+                Close access
+              </button>
+            </div>
+          </article>
+        </div>
+        <p class="section-note">
+          Opening a dashboard does not install or configure it. Close access
+          closes your temporary link, not the service.
+        </p>
+        <p id="interfaces-state" class="section-note" role="status"></p>
+        <article class="panel" aria-labelledby="processing-overview-heading">
+          <h2 id="processing-overview-heading">Logs and events</h2>
+          <p>
+            How many network events, syscalls and logs reached the engine, and
+            how many are ready to query. This does not start collection or show
+            individual messages.
+          </p>
+          <p id="processing-state" class="section-note" role="status">
+            Connecting to the configured engine...
+          </p>
+          <label class="inline-choice"
+            ><input id="processing-ack" type="checkbox" /> Allow a temporary
+            connection to read engine counts.</label
+          >
+          <div class="signals-toolbar">
+            <button id="processing-read" type="button">Read counts</button>
+            <button
+              id="processing-stop"
+              type="button"
+              class="secondary"
+              disabled
+            >
+              Pause refresh
+            </button>
+            <label class="inline-choice"
+              ><input id="processing-auto" type="checkbox" checked />Refresh
+              every 15 seconds</label
+            >
+            <label
+              >Data<select id="processing-mode">
+                <option value="live">Recorded telemetry</option>
+                <option value="replay">Test replays</option>
+              </select></label
+            >
+          </div>
+          <div id="processing-results" hidden>
+            <p id="processing-summary" class="section-note"></p>
+            <div id="processing-totals" class="signals-totals"></div>
+            <div id="processing-sources" class="cards"></div>
+          </div>
+          <details class="dashboard-help">
+            <summary>What these counts mean</summary>
+            <p>
+              Received records are stored by the engine. Ready to query means
+              they are in its search database; waiting records have not reached
+              that stage. Counts include health and lifecycle records.
+              Collection notices include coverage reports, not a dropped-event
+              count. Old receipts are history, not evidence of running
+              collection.
+            </p>
+            <p id="processing-detail" class="section-note"></p>
+            <p>
+              Reads use verified HTTPS and a short-lived reader token. Their
+              temporary loopback connection has a 25-second deadline followed by
+              cleanup. Other local users can reach the port; engine
+              authorization remains required.
+            </p>
+          </details>
+        </article>
+      </section>
+    </main>
+    <dialog id="processing-open-dialog" aria-labelledby="processing-open-title">
+      <form id="processing-open-form">
+        <div class="dialog-heading">
+          <h2 id="processing-open-title">Open dashboard</h2>
+          <button
+            type="button"
+            class="secondary"
+            data-close="processing-open-dialog"
+          >
+            Cancel
+          </button>
+        </div>
+        <p>
+          This opens an existing dashboard in a new tab. It does not install
+          software.
+        </p>
+        <div id="processing-open-setup">
+          <p>
+            The configured processing engine is not connected. Retry below. If
+            its identity or credentials changed, update this app's local
+            connection file; the workload companion's cluster selection does not
+            affect this app.
+          </p>
+          <button id="processing-open-connect-selected" type="button">
+            Retry engine connection
+          </button>
+        </div>
+        <div id="processing-open-access" hidden>
+          <p id="processing-open-target"></p>
+          <p class="notice">
+            A temporary port on this computer is accessible to other local OS
+            users. It closes after 30 minutes or when you disconnect or close
+            this app. Keep this page open while using the dashboard's tab.
+          </p>
+          <label id="processing-open-admin-field" class="inline-choice" hidden>
+            <input id="processing-open-admin" type="checkbox" />
+            I understand Flink has no login and can change or cancel processing
+            jobs.
+          </label>
+          <div class="dialog-actions">
+            <button id="processing-open-confirm" type="submit">
+              Open dashboard
+            </button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

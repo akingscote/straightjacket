@@ -1,0 +1,78 @@
+{
+  "content_digest": "bf1c456c3719ba799b2743b83440fc5e518a21c862f15c85cb1bb4c9fc90788e",
+  "document": {
+    "apiVersion": "cilium.io/v2",
+    "kind": "CiliumClusterwideNetworkPolicy",
+    "metadata": {
+      "name": "sj-profile-external-port-deny"
+    },
+    "spec": {
+      "description": "Deny external TCP ports other than 80 and 443, and all external UDP/SCTP. Cluster DNS and Pod-to-Pod rules are independent.",
+      "egressDeny": [
+        {
+          "toEntities": [
+            "world"
+          ],
+          "toPorts": [
+            {
+              "ports": [
+                {
+                  "endPort": 79,
+                  "port": "1",
+                  "protocol": "TCP"
+                },
+                {
+                  "endPort": 442,
+                  "port": "81",
+                  "protocol": "TCP"
+                },
+                {
+                  "endPort": 65535,
+                  "port": "444",
+                  "protocol": "TCP"
+                },
+                {
+                  "endPort": 65535,
+                  "port": "1",
+                  "protocol": "UDP"
+                },
+                {
+                  "endPort": 65535,
+                  "port": "1",
+                  "protocol": "SCTP"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "endpointSelector": {
+        "matchExpressions": [
+          {
+            "key": "k8s:io.kubernetes.pod.namespace",
+            "operator": "Exists"
+          },
+          {
+            "key": "k8s:io.kubernetes.pod.namespace",
+            "operator": "NotIn",
+            "values": [
+              "kube-system",
+              "kube-public",
+              "kube-node-lease",
+              "cilium-secrets",
+              "kyverno",
+              "straightjacket-system",
+              "straightjacket-runtime"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "format": "straightjacket.policy/v1",
+  "id": "ciliumclusterwidenetworkpolicy-sj-profile-external-port-deny-837fb2d75a71036eeca4",
+  "name": "CiliumClusterwideNetworkPolicy//sj-profile-external-port-deny",
+  "semantic_version": "0.0.1",
+  "updated_at": "2026-11-18T19:10:25.741443+00:00",
+  "version": 1
+}

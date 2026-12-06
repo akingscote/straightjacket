@@ -1,0 +1,2680 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>Straightjacket | Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script type="module" src="/static/app.js"></script>
+  </head>
+  <body>
+    <a
+      id="skip-to-content"
+      href="#main-content"
+      class="sr-only focus:not-sr-only"
+      >Skip to content</a
+    >
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div id="companion-switcher" class="companion-switcher">
+          <a
+            href="#dashboard"
+            class="brand"
+            aria-label="Straightjacket dashboard"
+          >
+            <img
+              class="brand-logo"
+              src="/static/logos/straightjacket.svg"
+              width="40"
+              height="40"
+              alt=""
+            />
+            <strong class="brand-name"
+              >Straightjacket
+              <span
+                class="block text-[10px] font-normal leading-3 text-slate-400"
+                >Workload companion</span
+              >
+            </strong>
+          </a>
+          <button
+            id="companion-menu-trigger"
+            class="companion-menu-trigger"
+            type="button"
+            aria-label="Switch companion"
+            aria-expanded="false"
+            aria-haspopup="menu"
+            aria-controls="companion-menu"
+            title="Switch companion"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <path
+                d="m4 6 4 4 4-4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+          <div
+            id="companion-menu"
+            class="companion-menu"
+            role="menu"
+            aria-label="Companion apps"
+            hidden
+          >
+            <a
+              role="menuitem"
+              href="http://127.0.0.1:8001"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Processing Companion<span aria-hidden="true"> ↗</span></a
+            >
+          </div>
+        </div>
+        <nav
+          id="primary-navigation"
+          class="topnav"
+          aria-label="Primary navigation"
+        >
+          <a class="nav active" href="#dashboard" data-view="technologies"
+            >Dashboard</a
+          >
+          <a class="nav" href="#policies" data-view="policies">Policies</a>
+          <a class="nav" href="#library" data-view="library">Library</a>
+          <a class="nav" href="#profiles" data-view="profiles">Profiles</a>
+          <a class="nav" href="#architecture" data-view="architecture"
+            >Architecture</a
+          >
+        </nav>
+        <div class="cluster-controls">
+          <div id="cluster-switcher" class="cluster-switcher">
+            <button
+              id="cluster-picker-trigger"
+              class="cluster-trigger"
+              aria-expanded="false"
+              aria-haspopup="dialog"
+              aria-controls="cluster-picker"
+              aria-label="Select cluster"
+            >
+              <span class="cluster-trigger-content">
+                <svg
+                  class="cluster-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z M4 7.5l8 4.5 8-4.5 M12 12v9"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span class="min-w-0">
+                  <span id="selected-cluster-name" class="cluster-name"
+                    >Select a cluster</span
+                  >
+                  <span id="selected-cluster-status" class="cluster-presence"
+                    >Not checked</span
+                  >
+                </span>
+              </span>
+              <svg
+                class="cluster-chevron"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                aria-hidden="true"
+              >
+                <path
+                  d="m5 6 3 3 3-3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <div
+              id="cluster-picker"
+              class="cluster-menu"
+              role="dialog"
+              aria-label="Choose cluster"
+              hidden
+            >
+              <input
+                id="cluster-search"
+                class="w-full !border-slate-200 !bg-slate-50"
+                type="search"
+                placeholder="Find a discovered AKS cluster..."
+                aria-label="Search clusters"
+                aria-controls="cluster-options"
+                autocomplete="off"
+              />
+              <div
+                id="cluster-options"
+                class="mt-2 max-h-72 overflow-y-auto"
+                role="listbox"
+                aria-label="Clusters"
+              ></div>
+              <p id="cluster-no-results" class="empty !py-6" hidden>
+                No discovered clusters
+              </p>
+              <button
+                id="refresh-cluster-credentials"
+                class="secondary mt-2 !text-xs"
+                hidden
+              >
+                Refresh credentials
+              </button>
+              <button id="connection-setup" class="secondary mt-2 !text-xs">
+                Connection setup
+              </button>
+            </div>
+          </div>
+          <span id="live-connection-state" class="sr-only" role="status"
+            >Not connected.</span
+          >
+          <div class="connection-actions">
+            <button
+              id="live-inspect"
+              class="header-action"
+              aria-label="Connect selected cluster"
+              title="Connect selected cluster"
+            >
+              <svg
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                aria-hidden="true"
+              >
+                <path
+                  d="M7 2v4m6-4v4M5 6h10v2a5 5 0 0 1-10 0V6Zm5 7v5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span id="live-inspect-label">Connect</span>
+            </button>
+            <button
+              id="live-cancel-connect"
+              class="header-action"
+              aria-label="Cancel connection"
+              title="Cancel connection"
+              hidden
+            >
+              <svg
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                aria-hidden="true"
+              >
+                <path d="m5 5 10 10M5 15 15 5" stroke-linecap="round" />
+              </svg>
+              <span>Cancel</span>
+            </button>
+            <button
+              id="live-disconnect"
+              class="header-action"
+              aria-label="Disconnect"
+              title="Disconnect"
+              hidden
+            >
+              <svg
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                aria-hidden="true"
+              >
+                <path
+                  d="M10 2v7m-4-4a6.5 6.5 0 1 0 8 0"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <span>Disconnect</span>
+            </button>
+          </div>
+          <button
+            id="get-clusters"
+            class="header-action"
+            aria-label="Get clusters"
+            title="Discover AKS clusters"
+          >
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <path
+                d="M16 8a6 6 0 0 0-10-3L3.5 7.5 M3.5 4v3.5H7 M4 12a6 6 0 0 0 10 3l2.5-2.5 M16.5 16v-3.5H13"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span>Get clusters</span>
+          </button>
+          <button
+            id="operations-toggle"
+            class="header-action operations-toggle"
+            aria-label="Operations"
+            title="Open operation console"
+            aria-expanded="false"
+            aria-controls="live-job-panel"
+            data-state="idle"
+          >
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <rect x="2.5" y="3.5" width="15" height="13" rx="2" />
+              <path
+                d="m6 7 3 3-3 3m5 0h3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span>Operations</span>
+            <i class="operations-indicator" aria-hidden="true"></i>
+          </button>
+        </div>
+        <button
+          id="navigation-toggle"
+          class="navigation-toggle"
+          type="button"
+          aria-label="Toggle navigation"
+          aria-expanded="false"
+          aria-controls="primary-navigation"
+        >
+          <svg
+            class="navigation-menu-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            aria-hidden="true"
+          >
+            <path
+              d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
+              stroke-linecap="round"
+            />
+          </svg>
+          <svg
+            class="navigation-close-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            aria-hidden="true"
+          >
+            <path d="m6 6 12 12M6 18 18 6" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main id="main-content" tabindex="-1" class="app-main">
+      <div class="page-heading">
+        <div class="min-w-0">
+          <h1 id="page-title">Dashboard</h1>
+          <p
+            id="page-description"
+            class="mt-2 max-w-2xl text-sm text-slate-500"
+            hidden
+          ></p>
+        </div>
+        <div
+          id="dashboard-policy-profile"
+          class="ml-auto flex min-w-0 max-w-full flex-wrap justify-end gap-2 self-center"
+        >
+          <a
+            id="dashboard-profile-open"
+            class="active-profile-link"
+            href="#profiles"
+          >
+            <span id="dashboard-profile-label" class="shrink-0 text-slate-500"
+              >Default profile:</span
+            >
+            <span id="dashboard-profile-name" class="min-w-0 truncate"
+              >development</span
+            >
+            <span id="dashboard-profile-version" class="badge">Loading...</span>
+            <span id="dashboard-profile-update" class="badge draft" hidden
+              >Update available</span
+            >
+            <span
+              id="dashboard-profile-origin"
+              class="text-[10px] text-slate-400"
+              >Default</span
+            >
+          </a>
+        </div>
+        <div class="text-xs text-slate-400" id="context-status" hidden></div>
+      </div>
+      <div
+        id="context-discovery-error"
+        class="notice error mb-5"
+        role="alert"
+        hidden
+      ></div>
+      <div
+        id="cluster-readiness"
+        class="notice mb-5"
+        role="status"
+        hidden
+      ></div>
+      <div id="live-error" class="notice error mb-5" role="alert"></div>
+      <section id="technologies-view">
+        <p id="dashboard-loading" class="section-note py-6" role="status">
+          Loading cluster configuration...
+        </p>
+        <div id="dashboard-error" class="error mb-5" role="alert"></div>
+        <div id="dashboard-content" class="space-y-7" hidden>
+          <section
+            id="node-overview"
+            class="panel node-overview"
+            aria-labelledby="node-heading"
+          >
+            <div class="section-heading mb-3">
+              <div>
+                <div class="mb-1 flex items-center gap-2">
+                  <h2 id="node-heading">Node pools</h2>
+                  <span id="node-config-origin" class="badge"
+                    >Repository template</span
+                  >
+                </div>
+              </div>
+              <div
+                class="flex items-center gap-3 rounded-lg bg-slate-50 px-3 py-2 text-xs"
+              >
+                <span class="text-slate-400">Running nodes</span
+                ><strong
+                  id="running-node-count"
+                  class="font-semibold text-slate-600"
+                  >Unknown</strong
+                >
+              </div>
+            </div>
+            <div class="grid gap-4 lg:grid-cols-2">
+              <article class="pool-card" aria-label="System node pool">
+                <div class="flex items-start gap-3">
+                  <span class="pool-icon" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                    >
+                      <rect x="4" y="4" width="16" height="6" rx="1.5" />
+                      <rect x="4" y="14" width="16" height="6" rx="1.5" />
+                      <path
+                        d="M7 7h.01M7 17h.01M11 7h6M11 17h6"
+                        stroke-linecap="round"
+                      />
+                    </svg>
+                  </span>
+                  <div class="min-w-0">
+                    <a href="#pool/system" class="pool-drilldown"
+                      >System pool <span aria-hidden="true">&rarr;</span></a
+                    >
+                    <p class="section-note">
+                      Platform services · fixed capacity
+                    </p>
+                    <p id="system-pool-observed" class="section-note">
+                      Not connected · view nodes
+                    </p>
+                  </div>
+                  <span class="badge ml-auto">System</span>
+                </div>
+                <dl class="pool-metrics !grid-cols-2">
+                  <div>
+                    <dt>Configured nodes</dt>
+                    <dd id="system-node-count">—</dd>
+                  </div>
+                  <div>
+                    <dt>Scaling</dt>
+                    <dd class="!text-base !leading-8">Fixed</dd>
+                  </div>
+                </dl>
+                <p
+                  id="system-vm-size"
+                  class="mt-3 font-mono text-[11px] text-slate-500"
+                >
+                  Not configured
+                </p>
+              </article>
+              <article
+                class="pool-card workload"
+                aria-label="Workload node pool"
+              >
+                <div class="flex items-start gap-3">
+                  <span class="pool-icon" aria-hidden="true"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                    >
+                      <path
+                        d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      /></svg
+                  ></span>
+                  <div class="min-w-0">
+                    <a href="#pool/workloads" class="pool-drilldown"
+                      >Workload pool <span aria-hidden="true">&rarr;</span></a
+                    >
+                    <p id="workload-scaling-mode" class="section-note">
+                      Local autoscaler configuration
+                    </p>
+                    <p id="workload-pool-observed" class="section-note">
+                      Not connected · view nodes
+                    </p>
+                  </div>
+                  <span class="badge baseline ml-auto">Workloads</span>
+                </div>
+                <dl class="pool-metrics">
+                  <div>
+                    <dt>Initial configured</dt>
+                    <dd id="workload-node-count">—</dd>
+                  </div>
+                  <div>
+                    <dt>Minimum</dt>
+                    <dd id="workload-min-count">—</dd>
+                  </div>
+                  <div>
+                    <dt>Maximum</dt>
+                    <dd id="workload-max-count">—</dd>
+                  </div>
+                </dl>
+                <div
+                  class="mt-3 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <p
+                    id="workload-vm-size"
+                    class="font-mono text-[11px] text-slate-500"
+                  >
+                    Not configured
+                  </p>
+                  <button id="edit-node-sizing" class="secondary !text-xs">
+                    Edit local sizing
+                  </button>
+                </div>
+              </article>
+            </div>
+            <form
+              id="node-sizing-form"
+              class="mt-5 border-t border-slate-100 pt-5"
+              hidden
+            >
+              <div
+                class="mb-4 flex flex-wrap items-center justify-between gap-2"
+              >
+                <h3>Workload sizing</h3>
+                <span class="badge">Local profile only</span>
+              </div>
+              <div class="grid gap-4 sm:grid-cols-3">
+                <label
+                  >Initial workload nodes<input
+                    id="node-initial"
+                    type="number"
+                    min="1"
+                    step="1"
+                    required
+                /></label>
+                <label
+                  >Minimum workload nodes<input
+                    id="node-min"
+                    type="number"
+                    min="1"
+                    step="1"
+                    required
+                /></label>
+                <label
+                  >Maximum workload nodes<input
+                    id="node-max"
+                    type="number"
+                    min="1"
+                    step="1"
+                    required
+                /></label>
+              </div>
+              <p class="section-note mt-3">
+                Initial capacity must sit inside the min/max range. This does
+                not resize nodes, change system capacity, or update your Pulumi
+                stack.
+              </p>
+              <div id="node-sizing-error" class="error mt-3" role="alert"></div>
+              <div class="dialog-actions">
+                <button id="cancel-node-sizing" type="button" class="secondary">
+                  Cancel</button
+                ><button id="save-node-sizing" type="submit">
+                  Save local sizing
+                </button>
+              </div>
+            </form>
+          </section>
+          <details
+            id="workload-dashboard"
+            class="dashboard-domain space-y-4"
+            aria-labelledby="workload-heading"
+            open
+          >
+            <summary class="flex items-center gap-4">
+              <div>
+                <h2 id="workload-heading">Workload</h2>
+                <p class="section-note">
+                  Monitor, protect and manage your applications.
+                </p>
+              </div>
+              <span class="section-chevron" aria-hidden="true">&#8964;</span>
+            </summary>
+            <details class="configuration-section telemetry" open>
+              <summary>
+                <h3>Telemetry</h3>
+                <span class="section-chevron" aria-hidden="true">&#8964;</span>
+              </summary>
+              <div
+                id="workload-telemetry-settings"
+                class="configuration-grid"
+              ></div>
+            </details>
+            <details class="configuration-section networking" open>
+              <summary>
+                <h3>Networking</h3>
+                <span class="section-chevron" aria-hidden="true">&#8964;</span>
+              </summary>
+              <div
+                id="workload-networking-settings"
+                class="configuration-grid"
+              ></div>
+            </details>
+            <details class="configuration-section security" open>
+              <summary>
+                <h3>Security</h3>
+                <span class="section-chevron" aria-hidden="true">&#8964;</span>
+              </summary>
+              <div
+                id="workload-security-settings"
+                class="configuration-grid"
+              ></div>
+            </details>
+            <details class="configuration-section management" open>
+              <summary>
+                <h3>Management</h3>
+                <span class="section-chevron" aria-hidden="true">&#8964;</span>
+              </summary>
+              <div
+                id="workload-management-settings"
+                class="configuration-grid"
+              ></div>
+            </details>
+          </details>
+          <details
+            id="system-dashboard"
+            class="dashboard-domain space-y-4"
+            aria-labelledby="system-heading"
+            open
+          >
+            <summary class="flex items-center gap-4">
+              <div>
+                <h2 id="system-heading">System</h2>
+                <p class="section-note">
+                  Observe and maintain the platform running your workloads.
+                </p>
+              </div>
+              <span class="section-chevron" aria-hidden="true">&#8964;</span>
+            </summary>
+            <details class="configuration-section telemetry" open>
+              <summary>
+                <h3>Telemetry</h3>
+                <span class="section-chevron" aria-hidden="true">&#8964;</span>
+              </summary>
+              <div
+                id="system-telemetry-settings"
+                class="configuration-grid"
+              ></div>
+            </details>
+            <details class="configuration-section security" open>
+              <summary>
+                <h3>Security</h3>
+                <span class="section-chevron" aria-hidden="true">&#8964;</span>
+              </summary>
+              <div
+                id="system-security-settings"
+                class="configuration-grid"
+              ></div>
+            </details>
+          </details>
+        </div>
+      </section>
+      <section id="library-view" class="space-y-5" hidden>
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="min-w-48 flex-1">
+            Search Library
+            <input
+              id="library-search"
+              type="search"
+              placeholder="Search names, descriptions or tags..."
+            />
+          </label>
+          <label
+            >Tag<select id="library-tag-filter">
+              <option value="">All tags</option>
+            </select></label
+          >
+          <label
+            >Source<select id="library-source-filter">
+              <option value="">All sources</option>
+              <option value="example">Examples</option>
+              <option value="custom">Custom</option>
+            </select></label
+          >
+          <button id="library-add" type="button">Add workload file</button>
+        </div>
+        <p id="library-count" class="section-note" role="status"></p>
+        <div id="library-error" class="error" role="alert"></div>
+        <ul id="library-list" class="space-y-3" aria-label="Library items"></ul>
+        <p id="library-empty" class="empty" hidden>
+          No matching workload files.
+        </p>
+      </section>
+      <section id="pool-view" class="space-y-5" hidden>
+        <a href="#dashboard" class="button secondary back-button"
+          >&larr; Back to Dashboard</a
+        >
+        <div class="panel space-y-4">
+          <div class="section-heading">
+            <h2 id="pool-title">Nodes</h2>
+            <span id="pool-status" class="badge">Not connected</span>
+          </div>
+          <p id="pool-azure" class="section-note"></p>
+          <div id="pool-nodes" class="grid gap-3 md:grid-cols-2"></div>
+        </div>
+      </section>
+      <section id="live-view" class="space-y-5" hidden>
+        <a href="#dashboard" class="button secondary back-button"
+          >&larr; Back to Dashboard</a
+        >
+        <details id="toolbox-panel" class="panel space-y-4" open>
+          <summary class="cursor-pointer font-semibold">
+            Development workload · Ubuntu toolbox
+          </summary>
+          <p class="section-note">
+            Ubuntu userspace with bash, curl, wget, netcat, DNS tools and
+            editors preinstalled. Runs under gVisor as UID 10000, not root. The
+            filesystem is read-only except /tmp. No broad egress, sudo, package
+            installation, host access or raw-packet privileges. Sleeps until you
+            exec into it; stops after four hours. No telemetry export is
+            enabled.
+          </p>
+          <form id="toolbox-form" class="flex flex-wrap items-end gap-3">
+            <label class="min-w-48"
+              >Workload namespace
+              <select id="toolbox-namespace" required></select>
+            </label>
+            <label class="min-w-48 flex-1"
+              >Pod name
+              <input
+                id="toolbox-name"
+                value="sj-ubuntu-toolbox"
+                maxlength="63"
+                pattern="[a-z0-9]([-a-z0-9]*[a-z0-9])?"
+                required
+              />
+            </label>
+            <button
+              id="toolbox-preview"
+              type="button"
+              class="secondary"
+              disabled
+            >
+              Show Pod YAML
+            </button>
+            <button id="toolbox-review" type="submit" disabled>
+              Review &amp; deploy toolbox
+            </button>
+          </form>
+          <details id="toolbox-spec">
+            <summary class="text-xs font-semibold">
+              Pod specification · restricted template
+            </summary>
+            <pre
+              id="toolbox-yaml"
+              class="command mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words"
+            ></pre>
+            <button
+              id="toolbox-copy"
+              type="button"
+              class="secondary mt-2"
+              disabled
+            >
+              Copy Pod YAML
+            </button>
+          </details>
+          <p class="section-note">
+            Straightjacket admission injects public + lab CA trust at standard
+            Linux bundle paths; check the admitted YAML in the deployment
+            review. Existing Pods need reviewed recreation after trust-policy or
+            CA changes: file mounts do not rotate in place. Ephemeral/debug
+            containers are not auto-injected. Custom trust stores/pinning may
+            ignore these paths. Network policies still apply to
+            curl/wget/netcat. A full Ubuntu userspace is not a VM or an
+            unrestricted host shell.
+          </p>
+          <p id="toolbox-status" class="section-note" role="status">
+            Connect a cluster to prepare its toolbox Pod.
+          </p>
+          <div id="toolbox-error" class="error" role="alert"></div>
+        </details>
+        <section id="resource-browser" class="panel space-y-4">
+          <div class="section-heading">
+            <h2 id="resource-title">Pods &amp; containers</h2>
+            <button id="resource-refresh" class="secondary">
+              Refresh resources
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <label class="min-w-48"
+              >Namespace
+              <select id="resource-namespace">
+                <option value="">All namespaces</option>
+              </select>
+            </label>
+            <label class="min-w-48 flex-1"
+              >Search resources
+              <input
+                id="resource-search"
+                type="search"
+                placeholder="Pod, owner, node, or phase..."
+              />
+            </label>
+          </div>
+          <p id="resource-count" class="section-note">
+            Connect a cluster to load Pods.
+          </p>
+          <div id="resource-error" class="error" role="alert"></div>
+          <p id="resource-progress" class="section-note" role="status"></p>
+          <p
+            id="resource-availability"
+            class="section-note"
+            role="status"
+            hidden
+          ></p>
+          <p id="resource-state-error" class="error" role="alert"></p>
+          <div class="table-wrap max-h-[440px] overflow-auto">
+            <table class="text-xs">
+              <thead>
+                <tr>
+                  <th>POD</th>
+                  <th>NAMESPACE</th>
+                  <th>KUBERNETES PHASE</th>
+                  <th>READY</th>
+                  <th>RESTARTS</th>
+                  <th>OWNER</th>
+                  <th>NODE</th>
+                  <th>RUNTIME</th>
+                  <th id="resource-state-heading" hidden>SANDBOX STATE</th>
+                  <th id="resource-actions-heading" hidden>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="resource-rows"></tbody>
+            </table>
+            <p id="resource-empty" class="empty" hidden>
+              No Pods match this selection.
+            </p>
+          </div>
+          <section
+            id="resource-detail"
+            class="space-y-4 border-t border-slate-200 pt-4"
+            hidden
+          >
+            <h3 id="resource-pod-name" class="break-all"></h3>
+            <p id="resource-pod-status" class="section-note"></p>
+            <p
+              id="resource-runtime-state"
+              class="section-note"
+              role="status"
+            ></p>
+            <p id="resource-pod-meta" class="section-note break-all"></p>
+            <details data-resource-extra>
+              <summary class="text-xs font-semibold">Pod conditions</summary>
+              <div id="resource-conditions" class="mt-2 space-y-1"></div>
+            </details>
+            <h3 class="!text-xs" data-resource-extra>Select a container</h3>
+            <div
+              id="resource-containers"
+              class="flex flex-wrap gap-2"
+              data-resource-extra
+            ></div>
+            <details open data-resource-extra>
+              <summary class="text-xs font-semibold">
+                Container state, image &amp; resources
+              </summary>
+              <pre
+                id="resource-container-detail"
+                class="command mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words"
+              ></pre>
+            </details>
+            <div class="flex flex-wrap gap-2">
+              <button id="resource-follow" data-resource-extra disabled>
+                Follow container logs
+              </button>
+              <button
+                id="resource-logs"
+                class="secondary"
+                data-resource-extra
+                disabled
+              >
+                Recent logs
+              </button>
+              <button
+                id="resource-previous"
+                class="secondary"
+                data-resource-extra
+                disabled
+              >
+                Previous instance logs
+              </button>
+              <button
+                id="resource-shell"
+                class="secondary"
+                data-resource-extra
+                disabled
+              >
+                Copy bash exec command
+              </button>
+              <button
+                id="resource-guest"
+                class="secondary"
+                data-resource-extra
+                disabled
+              >
+                Capture guest syscalls
+              </button>
+              <button id="resource-pause" class="secondary" disabled>
+                Pause sandbox
+              </button>
+              <button id="resource-resume" class="secondary" disabled>
+                Resume sandbox
+              </button>
+              <button id="resource-snapshot" class="secondary" disabled>
+                Snapshot to Blob
+              </button>
+            </div>
+            <p
+              id="resource-guest-note"
+              class="section-note"
+              data-resource-extra
+            ></p>
+            <section class="space-y-2" aria-label="Sandbox lifecycle">
+              <p id="resource-lifecycle-note" class="section-note">
+                Pause lasts until explicitly resumed. Snapshot briefly suspends
+                the Pod and saves sensitive checkpoint files to private storage.
+              </p>
+              <p
+                id="resource-sandbox-status"
+                class="section-note"
+                role="status"
+              ></p>
+              <button id="resource-sandbox-refresh" class="secondary">
+                Refresh sandbox operations
+              </button>
+              <div
+                id="resource-sandbox-files"
+                class="flex flex-wrap gap-2"
+              ></div>
+            </section>
+            <pre
+              id="resource-shell-command"
+              class="command whitespace-pre-wrap break-all"
+              data-resource-extra
+            ></pre>
+            <p class="section-note" data-resource-extra>
+              Exec runs in your terminal, not the browser. Bash must exist in
+              the selected container. Re-copy after Pod replacement. Start guest
+              capture, then use your shell to generate activity.
+            </p>
+            <p class="section-note" data-resource-extra>
+              Recent output: at most 200 lines / 256 KiB. Init and ephemeral
+              containers are included. Environment variables, Secret values and
+              arbitrary exec are not exposed.
+            </p>
+            <pre
+              id="resource-log"
+              class="command max-h-80 overflow-auto whitespace-pre-wrap break-words"
+              data-resource-extra
+            ></pre>
+          </section>
+        </section>
+        <section id="live-viewer" class="panel space-y-4">
+          <div class="section-heading">
+            <div>
+              <h2 id="live-viewer-title">Quick insight</h2>
+              <p id="live-viewer-description" class="section-note mt-1">
+                One workload Pod at a time. Streams stay in bounded memory
+                unless full HTTP capture is explicitly confirmed.
+              </p>
+            </div>
+            <span id="live-source-state" class="badge">Stopped</span>
+          </div>
+          <div id="gvisor-telemetry-intro" class="space-y-2" hidden>
+            <details class="section-note">
+              <summary>Collection details</summary>
+              <p class="mt-2">
+                The independent telemetry interfaces, SDK and CLI are the
+                primary streaming mechanism. This app is one downstream
+                consumer; it is not required for collection or other consumers.
+              </p>
+              <p id="guest-raw-note" class="mt-2">
+                Raw syscall events contain descriptor numbers, memory addresses
+                and results, not filenames or file contents. A shell's echo
+                normally writes to stdout without opening a file. The installed
+                policy determines which events are collected.
+              </p>
+            </details>
+            <p id="gvisor-target" class="section-note" role="status"></p>
+            <p id="gvisor-empty" class="section-note" hidden>
+              No running gVisor workload Pods are available. Start your workload
+              and refresh, or deploy an example from
+              <a href="#library">Library</a>. No special test Pod is required.
+            </p>
+          </div>
+          <form
+            id="live-stream-form"
+            class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            <label id="live-source-field"
+              >Source
+              <select id="live-source">
+                <option value="nodes">Nodes</option>
+                <option value="logs">Application logs</option>
+                <option value="network">Network monitoring · controller</option>
+                <option value="dns">
+                  DNS queries &amp; responses · controller
+                </option>
+                <option value="http">
+                  Decrypted HTTP contents · controller
+                </option>
+                <option value="packets">Raw packets · controller</option>
+                <option value="flows">Network flows · Hubble</option>
+                <option value="inspection">TLS inspection · HTTP events</option>
+                <option value="capture">Full HTTP capture · local files</option>
+                <option value="tetragon">Node/host events · Tetragon</option>
+                <option value="gvisor">Workload syscalls</option>
+                <option value="gvisor-runtime">gVisor diagnostics</option>
+                <option value="kyverno">
+                  Kyverno policies &amp; native guards
+                </option>
+                <option value="admission">Kyverno admission logs</option>
+                <option value="events">Kubernetes Events</option>
+                <option value="metrics">Node CPU / memory</option>
+              </select>
+            </label>
+            <label id="live-namespace-field"
+              >Namespace
+              <select id="live-namespace">
+                <option value="">All namespaces</option>
+              </select>
+            </label>
+            <label id="live-pod-field"
+              >Pod
+              <select id="live-pod">
+                <option value="">All Pods</option>
+              </select>
+            </label>
+            <label id="live-container-field"
+              >Container
+              <select id="live-container">
+                <option value="">Select a Pod</option>
+              </select>
+            </label>
+            <label id="live-verdict-field" hidden
+              >Verdict
+              <select id="live-verdict">
+                <option value="">All verdicts</option>
+                <option value="DROPPED">Dropped</option>
+                <option value="FORWARDED">Forwarded</option>
+              </select>
+            </label>
+            <label
+              >Record detail
+              <select id="live-record-detail">
+                <option value="detailed">Detailed metadata</option>
+                <option value="summary">Summary only</option>
+              </select>
+            </label>
+            <label id="live-severity-field"
+              >Minimum log severity
+              <select id="live-severity">
+                <option value="trace">Trace / all</option>
+                <option value="debug">Debug</option>
+                <option value="info">Info</option>
+                <option value="warn">Warn</option>
+                <option value="error">Error</option>
+                <option value="critical">Critical</option>
+              </select>
+            </label>
+            <div
+              id="guest-controls"
+              class="space-y-2 sm:col-span-2 lg:col-span-4"
+              hidden
+            >
+              <dl class="metadata-list">
+                <div>
+                  <dt>Installed capture profile</dt>
+                  <dd id="guest-policy-profile">Not inspected</dd>
+                </div>
+                <div>
+                  <dt>Capture policy</dt>
+                  <dd id="guest-policy-name">Not inspected</dd>
+                </div>
+              </dl>
+              <p id="guest-policy-state" class="section-note" role="status">
+                Select a workload to inspect its installed policy.
+              </p>
+              <details class="section-note">
+                <summary>Installed policy details</summary>
+                <pre
+                  id="guest-policy-config"
+                  class="command mt-2 max-h-60 overflow-auto whitespace-pre-wrap"
+                ></pre>
+              </details>
+              <p id="guest-status" class="section-note">
+                This viewer subscribes to the installed policy; it cannot change
+                capture rules. All containers in the selected Pod are included.
+              </p>
+            </div>
+            <div
+              id="runtime-controls"
+              class="space-y-2 sm:col-span-2 lg:col-span-4"
+              hidden
+            >
+              <label
+                >Runtime log level
+                <select id="runtime-level">
+                  <option value="warning">Warning</option>
+                  <option value="info" selected>Info</option>
+                  <option value="debug">Debug</option>
+                </select>
+              </label>
+              <button
+                id="runtime-update"
+                class="secondary"
+                type="button"
+                disabled
+              >
+                Change sandbox log level
+              </button>
+              <p id="runtime-status" class="section-note">
+                Changes gVisor's own logging for every consumer, without a Pod
+                restart. All received levels are shown; this is not a viewer
+                filter.
+              </p>
+            </div>
+            <div
+              id="capture-controls"
+              class="space-y-2 sm:col-span-2 lg:col-span-4"
+              hidden
+            >
+              <p class="notice">
+                Sensitive capture: files can contain credentials, cookies and
+                personal data. Full request/response bytes are saved; only
+                browser previews are shortened. Hubble redaction does not apply
+                to this separate raw mirror.
+              </p>
+              <p
+                id="capture-status"
+                class="section-note break-all"
+                role="status"
+              ></p>
+              <a id="capture-download" class="text-xs font-semibold" hidden
+                >Download saved capture</a
+              >
+            </div>
+            <div class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+              <button id="live-start" type="submit">Start stream</button>
+              <button id="live-pause" type="button" class="secondary" disabled>
+                Pause view
+              </button>
+              <button id="live-stop" type="button" class="secondary" disabled>
+                Stop
+              </button>
+              <button id="live-copy" type="button" class="secondary" disabled>
+                Copy command
+              </button>
+              <button id="live-clear" type="button" class="secondary">
+                Clear view
+              </button>
+              <button
+                id="live-targets-refresh"
+                type="button"
+                class="secondary"
+                hidden
+              >
+                Refresh Pods
+              </button>
+              <button id="guest-deploy" type="button" class="secondary" hidden>
+                Deploy a development workload
+              </button>
+            </div>
+          </form>
+          <button id="packet-export" type="button" class="secondary" hidden>
+            Download retained packets (PCAP)
+          </button>
+          <p id="live-source-note" class="notice">
+            Select a source after connecting. Guest syscall capture requires a
+            running gVisor workload Pod.
+          </p>
+          <p id="live-viewer-controls-note" class="section-note">
+            Record detail and severity are independent viewer controls, not
+            changes to syscall collection or native runtime verbosity.
+            Unclassified log lines remain visible. Flow verdicts and Tetragon
+            event types are not severity levels. Only explicitly started full
+            HTTP captures are saved to local files.
+          </p>
+          <details>
+            <summary class="text-xs font-semibold text-slate-500">
+              Equivalent terminal command
+            </summary>
+            <pre
+              id="live-command"
+              class="command mt-3 whitespace-pre-wrap break-all"
+            >
+Connect and select a valid target.</pre>
+          </details>
+          <button id="live-open-console" class="secondary" hidden>
+            Open workload stream in Operations
+          </button>
+          <div id="live-stream-output" class="space-y-3">
+            <p id="live-stream-message" class="section-note" role="status">
+              No stream is running.
+            </p>
+            <div id="live-counters" class="live-counters"></div>
+            <div
+              id="live-records"
+              class="live-records"
+              aria-label="Live records"
+              tabindex="0"
+            >
+              <p class="section-note p-5">
+                Received records appear here. The newest 200 are rendered;
+                retained history is bounded.
+              </p>
+            </div>
+          </div>
+        </section>
+        <section class="panel space-y-4">
+          <div class="section-heading">
+            <h2>Hubble payload redaction</h2>
+            <span id="live-redaction-state" class="badge">Not inspected</span>
+          </div>
+          <p id="live-redaction-description" class="section-note">
+            Reads Cilium's configured redaction state after connecting. The
+            companion viewer always omits HTTP URLs/headers and process
+            arguments independently.
+          </p>
+          <div class="flex flex-wrap items-end gap-3">
+            <label class="min-w-48"
+              >Cluster-side redaction
+              <select id="live-redaction-choice">
+                <option value="true">On · safe HTTP redaction profile</option>
+                <option value="false">Off</option>
+              </select>
+            </label>
+            <button id="live-redaction-review" class="secondary" disabled>
+              Review change &amp; rollout
+            </button>
+            <button id="live-redaction-refresh" class="secondary" disabled>
+              Refresh flag
+            </button>
+          </div>
+          <p class="section-note">
+            Changing this is a runtime override, not a Pulumi/Helm source edit.
+            Review the diff and Cilium-agent rollout warning before applying.
+            Scoped policy application and guest syscall capture have separate
+            reviewed controls below. Raw packets are available through the
+            independent network controller. Independent checkpoint restore
+            remains unavailable.
+          </p>
+        </section>
+        <details id="network-workbench" class="panel" open>
+          <summary class="section-heading">
+            <h2>Scoped network policy workbench</h2>
+            <span class="badge">Reviewed cluster changes</span>
+          </summary>
+          <p class="notice my-4">
+            Choose explicit workload selectors. Pod-pair traffic and external
+            egress are independent and can be combined. Default-deny is not
+            removed; allows across existing Cilium policies remain additive.
+            External egress requires inspected HTTPS, not an uninspected
+            fallback.
+          </p>
+          <form id="network-bundle-form" class="space-y-5">
+            <div class="grid gap-3 md:grid-cols-3">
+              <label
+                >Bundle name<input
+                  id="network-bundle-name"
+                  required
+                  maxlength="30"
+                  value="workload-network"
+              /></label>
+              <label
+                >Source namespace<input
+                  id="network-source-namespace"
+                  required
+                  value="workloads"
+              /></label>
+              <label
+                >Source workload labels<input
+                  id="network-source-labels"
+                  required
+                  placeholder="app=frontend"
+              /></label>
+            </div>
+            <label class="checkbox-field"
+              ><input id="network-pair-enabled" type="checkbox" checked />Allow
+              selected Pod-to-Pod traffic</label
+            >
+            <fieldset
+              id="network-pair-fields"
+              class="grid gap-3 md:grid-cols-2"
+            >
+              <label
+                >Destination namespace<input
+                  id="network-destination-namespace"
+                  required
+                  value="workloads"
+              /></label>
+              <label
+                >Destination workload labels<input
+                  id="network-destination-labels"
+                  required
+                  placeholder="app=backend"
+              /></label>
+              <label
+                >Transport<select id="network-pair-protocol">
+                  <option>TCP</option>
+                  <option>UDP</option>
+                </select></label
+              >
+              <label
+                >Destination ports<input
+                  id="network-pair-ports"
+                  required
+                  value="443"
+              /></label>
+              <label class="checkbox-field"
+                ><input id="network-pair-inspection" type="checkbox" />Inspect
+                the selected pair's TLS/HTTP using Envoy</label
+              >
+            </fieldset>
+            <fieldset
+              id="network-pair-tls-fields"
+              class="grid gap-3 md:grid-cols-3"
+              disabled
+            >
+              <label
+                >Internal server names<input
+                  id="network-pair-names"
+                  required
+                  placeholder="backend.workloads.svc.cluster.local"
+              /></label>
+              <label
+                >Internal terminating TLS Secret<input
+                  id="network-pair-terminating"
+                  required
+                  placeholder="internal-service-tls"
+              /></label>
+              <label
+                >Internal upstream CA Secret<input
+                  id="network-pair-upstream"
+                  required
+                  placeholder="internal-origin-trust"
+              /></label>
+            </fieldset>
+            <label class="checkbox-field"
+              ><input id="network-egress-enabled" type="checkbox" />Allow
+              inspected external HTTPS egress</label
+            >
+            <fieldset
+              id="network-egress-fields"
+              class="grid gap-3 md:grid-cols-3"
+              disabled
+            >
+              <label
+                >Exact external domains<input
+                  id="network-egress-names"
+                  required
+                  placeholder="api.example.com"
+              /></label>
+              <label
+                >Egress terminating TLS Secret<input
+                  id="network-egress-terminating"
+                  required
+                  value="lab-proxy-tls"
+              /></label>
+              <label
+                >Egress upstream CA Secret<input
+                  id="network-egress-upstream"
+                  required
+                  value="lab-origin-trust"
+              /></label>
+            </fieldset>
+            <p class="section-note">
+              TLS references are names in straightjacket-system, not key values.
+              Certificates must already cover the exact server names and clients
+              must trust them. Internal inspection adds DNS rules for its server
+              names; uninspected Pod-pair rules use endpoint identities, not
+              arbitrary internet access.
+            </p>
+            <div class="grid gap-3 md:grid-cols-2">
+              <label
+                >Viewer record-detail intent<select id="network-view-detail">
+                  <option value="detailed">Detailed</option>
+                  <option value="summary">Summary</option>
+                </select></label
+              >
+              <label
+                >Viewer severity intent<select id="network-view-severity">
+                  <option>trace</option>
+                  <option>debug</option>
+                  <option>info</option>
+                  <option>warn</option>
+                  <option>error</option>
+                  <option>critical</option>
+                </select></label
+              >
+            </div>
+            <p class="section-note">
+              Viewer intents are policy annotations only; they do not change
+              daemon verbosity or syscall capture. Existing bundle names can be
+              updated with resource-version checks; namespace/scope changes
+              require explicitly removing their old policies first.
+            </p>
+            <div id="network-bundle-error" class="error" role="alert"></div>
+            <p
+              id="network-bundle-status"
+              class="section-note"
+              role="status"
+            ></p>
+            <button id="network-bundle-review" type="submit">
+              Review network policy change
+            </button>
+            <pre
+              id="network-bundle-yaml"
+              class="command max-h-96 overflow-auto whitespace-pre-wrap break-words"
+            ></pre>
+          </form>
+        </details>
+        <section id="cloud-observed" class="panel space-y-4">
+          <div class="section-heading">
+            <h2>Cloud monitoring</h2>
+            <span id="cloud-observed-state" class="badge">Not inspected</span>
+          </div>
+          <p class="section-note">
+            Red: no configured collection/export. Amber: AKS or resource
+            monitoring only. Green: a container-log route and ready collector
+            are configured. Unknown is never displayed as Off. This does not
+            claim that guest runtime events are collected or logs are arriving.
+          </p>
+          <button id="cloud-inspect" class="secondary">
+            Inspect Azure monitoring
+          </button>
+          <div id="cloud-observed-details" class="space-y-3"></div>
+          <p class="notice">
+            Enabling AKS, Storage or Key Vault diagnostic export can incur
+            ingestion/storage costs. This view discovers existing settings;
+            enabling the proposed defaults requires a reviewed infrastructure
+            change.
+          </p>
+        </section>
+      </section>
+      <section id="capability-view" hidden>
+        <a
+          id="capability-back"
+          href="#dashboard"
+          class="button secondary back-button mb-5"
+          >&larr; Back to Dashboard</a
+        >
+        <p id="capability-loading" class="section-note py-6" role="status">
+          Loading local configuration...
+        </p>
+        <div id="capability-load-error" class="error" role="alert"></div>
+        <div id="capability-content"></div>
+        <div id="capability-insight" class="mt-5 space-y-5"></div>
+      </section>
+      <section id="architecture-view" hidden>
+        <div class="section-heading mb-4">
+          <div>
+            <h2>Architecture explorer</h2>
+            <p class="section-note">
+              Colour-coded topology adapted from your Excalidraw architecture,
+              with nested sandboxes, node agents and labelled trust flows.
+            </p>
+          </div>
+          <span class="badge">Reference only · not live state</span>
+        </div>
+        <div id="architecture-explorer" class="panel"></div>
+      </section>
+      <section id="profiles-view" hidden>
+        <div
+          class="mb-2 flex flex-wrap items-center gap-2 text-sm"
+          role="status"
+        >
+          <span id="profiles-profile-label" class="text-slate-500"
+            >Default profile:</span
+          >
+          <strong id="profiles-profile-name">development</strong>
+          <span id="profiles-profile-version" class="badge">Loading...</span>
+          <span id="dashboard-profile-state" class="badge">Not connected</span>
+        </div>
+        <details class="mb-5 text-xs text-slate-500">
+          <summary class="inline-flex items-center gap-2">
+            Cluster profile status
+          </summary>
+          <p id="dashboard-profile-detail" class="mt-2"></p>
+          <p id="dashboard-profile-draft" class="mt-2" hidden></p>
+          <div
+            id="dashboard-profile-error"
+            class="error mt-2"
+            role="alert"
+          ></div>
+        </details>
+        <section aria-labelledby="baseline-policies-heading" class="mb-8">
+          <div class="section-heading mb-4">
+            <div>
+              <h2 id="baseline-policies-heading">Baseline</h2>
+              <p class="section-note">
+                Versioned starting profiles. Changes are applied only after
+                review.
+              </p>
+            </div>
+          </div>
+          <div id="baseline-policy-profiles" class="cards"></div>
+        </section>
+        <section aria-labelledby="custom-policies-heading">
+          <div class="section-heading mb-4">
+            <div>
+              <h2 id="custom-policies-heading">Custom profiles</h2>
+              <p class="section-note">
+                Your reusable policy profiles. Drafts change the cluster only
+                after a reviewed apply.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="import-policy-profile" class="secondary">
+                Import profile
+              </button>
+              <button id="clone-policy-profile">+ New custom profile</button>
+            </div>
+          </div>
+          <div id="custom-policy-profiles" class="cards"></div>
+          <div id="custom-profiles-empty" class="panel" hidden>
+            <p class="section-note">
+              No custom profiles yet. Save a copy of development or import a
+              bundle.
+            </p>
+          </div>
+        </section>
+        <section
+          id="profile-details"
+          aria-label="Selected profile details"
+          class="panel mt-8 mb-5 space-y-4 scroll-mt-24"
+          tabindex="-1"
+          hidden
+        >
+          <div class="section-heading">
+            <label class="min-w-0 flex-1"
+              >Policy profile<select id="policy-profile-select"></select
+            ></label>
+            <div class="flex flex-wrap gap-2">
+              <button id="profile-close" class="secondary">
+                Close profile
+              </button>
+              <button id="profile-inspect" class="secondary">
+                Refresh policy status
+              </button>
+              <button id="profile-load">Review &amp; apply profile</button>
+            </div>
+          </div>
+          <p id="policy-profile-state" class="section-note" role="status">
+            Loading profile...
+          </p>
+          <p id="policy-check-state" class="section-note" role="status"></p>
+          <div id="policy-check-error" class="error" role="alert"></div>
+          <div id="policy-profile-error" class="error" role="alert"></div>
+          <div
+            class="profile-view-switch"
+            role="group"
+            aria-label="Profile view"
+          >
+            <button
+              id="profile-view-simple"
+              class="secondary"
+              aria-pressed="true"
+              aria-controls="profile-simple"
+            >
+              Simple
+            </button>
+            <button
+              id="profile-view-advanced"
+              class="secondary"
+              aria-pressed="false"
+              aria-controls="profile-advanced"
+            >
+              Advanced
+            </button>
+          </div>
+          <p id="profile-summary-state" class="section-note" role="status"></p>
+          <div id="profile-summary-error" class="error" role="alert"></div>
+          <button id="profile-summary-retry" class="secondary" hidden>
+            Retry analysis
+          </button>
+          <div id="profile-analysis" aria-live="polite"></div>
+          <div id="profile-simple">
+            <h2 class="text-base font-semibold">
+              What this profile configures
+            </h2>
+            <p class="section-note mb-4">
+              Network access, workload isolation and monitoring rules. These are
+              saved settings, not a live check. Nothing changes until you review
+              and apply them.
+            </p>
+            <div id="profile-summary-cards" class="profile-summary-grid"></div>
+          </div>
+          <div id="profile-advanced" class="space-y-4" hidden>
+            <details
+              id="profile-monitoring-panel"
+              class="dashboard-settings"
+              open
+            >
+              <summary><strong>Monitoring coverage</strong></summary>
+              <p class="section-note my-4">
+                What this profile configures, and where to view each source.
+                Applying a profile does not start collectors or prove that
+                events reached the processing engine. Refresh policy status to
+                compare the declarations with the cluster.
+              </p>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Source</th>
+                      <th>Policy coverage</th>
+                      <th>Collection</th>
+                    </tr>
+                  </thead>
+                  <tbody id="profile-monitoring-list"></tbody>
+                </table>
+              </div>
+              <p class="section-note mt-4">
+                gVisor's installed capture policy and diagnostic routing are
+                deployment settings, not profile toggles. Tetragon observes
+                node/host activity, not guest syscalls. Azure paid monitoring
+                remains a separate opt-in.
+              </p>
+              <a
+                href="http://127.0.0.1:8001"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Check engine receipts in the processing companion ↗</a
+              >
+            </details>
+            <div
+              id="policy-technologies"
+              class="policy-technologies"
+              role="group"
+              aria-label="Policy technologies"
+            ></div>
+            <div id="policy-technology-details"></div>
+            <div id="profile-policy-workspace"></div>
+          </div>
+        </section>
+        <section
+          aria-labelledby="profile-compare-heading"
+          class="panel mt-8 space-y-4"
+        >
+          <div>
+            <h2 id="profile-compare-heading">Compare profiles</h2>
+            <p class="section-note">
+              Compare saved policy YAML without selecting or loading either
+              profile.
+            </p>
+          </div>
+          <form
+            id="profile-compare-form"
+            class="flex flex-wrap items-end gap-3"
+          >
+            <label class="min-w-48 flex-1"
+              >From profile
+              <select id="profile-compare-before"></select>
+            </label>
+            <label class="min-w-48 flex-1"
+              >To profile
+              <select id="profile-compare-after"></select>
+            </label>
+            <button
+              id="profile-compare"
+              type="submit"
+              class="secondary"
+              disabled
+            >
+              Compare profiles
+            </button>
+          </form>
+          <p id="profile-compare-summary" class="section-note" role="status">
+            Choose two saved profiles to compare.
+          </p>
+          <div id="profile-compare-error" class="error" role="alert"></div>
+          <div id="profile-compare-results" class="space-y-3"></div>
+        </section>
+      </section>
+      <section id="policies-view" hidden>
+        <section
+          class="panel mb-5 space-y-4"
+          aria-labelledby="domain-library-heading"
+        >
+          <div class="section-heading">
+            <div>
+              <h2 id="domain-library-heading">Baseline domain lists</h2>
+              <p class="section-note">
+                Shared versioned lists, separate from policy profiles. Combine
+                them with profile-specific additions in the Domain lists card.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="new-domain-list">+ New baseline list</button>
+            </div>
+          </div>
+          <div id="domain-library-error" class="error" role="alert"></div>
+          <div
+            id="domain-baseline-library"
+            class="grid items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          ></div>
+        </section>
+        <p class="section-note mb-4">
+          Configure and review the selected profile on
+          <a href="#profiles">Profiles</a>.
+        </p>
+        <div id="policy-workspace">
+          <div class="toolbar">
+            <div class="filters">
+              <input
+                id="search"
+                type="search"
+                aria-label="Search policies"
+                placeholder="Search policies, notes or YAML..."
+              />
+              <select id="kind-filter" aria-label="Filter by kind">
+                <option value="">All policy kinds</option>
+              </select>
+              <select id="namespace-filter" aria-label="Filter by namespace">
+                <option value="">All namespaces</option>
+              </select>
+              <select id="policy-scope-filter" aria-label="Policy collection">
+                <option value="profile">Selected profile</option>
+                <option value="library">Shared policy catalog</option>
+              </select>
+            </div>
+            <div class="actions">
+              <a class="button secondary" href="/api/export" download
+                >Export all</a
+              ><button id="import-button" class="secondary">Import YAML</button
+              ><button id="new-policy">+ New policy</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>POLICY</th>
+                  <th>KIND / SCOPE</th>
+                  <th>VERSION</th>
+                  <th>TECHNOLOGY</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="policy-list"></tbody>
+            </table>
+            <div id="empty" class="empty" hidden>
+              No policies match your filters.
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="product-view" hidden>
+        <div id="product-loading" class="section-note py-6" role="status">
+          Loading product configuration...
+        </div>
+        <div id="product-load-error" class="error" role="alert"></div>
+        <div id="product-content" hidden>
+          <a href="#policies" class="button secondary back-button mb-5"
+            >&larr; Back to Policies</a
+          >
+          <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
+            <div class="product-heading">
+              <img id="product-logo" width="56" height="56" alt="" />
+              <div>
+                <small id="product-category" class="eyebrow"></small>
+                <h2 id="product-title" class="!text-2xl"></h2>
+                <div id="product-stage" class="mt-1"></div>
+              </div>
+            </div>
+            <button id="review-product" class="secondary">Review notes</button>
+            <a
+              id="product-live-link"
+              href="#insight/logs"
+              class="button secondary"
+              >Quick insight</a
+            >
+          </div>
+          <p
+            id="product-summary"
+            class="mb-4 max-w-3xl text-sm text-slate-500"
+          ></p>
+          <div
+            class="product-tabs"
+            role="tablist"
+            aria-label="Product settings"
+          >
+            <button
+              id="tab-policies"
+              class="product-tab"
+              role="tab"
+              data-product-tab="policies"
+              aria-selected="true"
+              aria-controls="product-policies-panel"
+            >
+              Policies <span id="product-policy-count" class="badge">0</span>
+            </button>
+            <button
+              id="tab-commands"
+              class="product-tab"
+              role="tab"
+              data-product-tab="commands"
+              aria-selected="false"
+              aria-controls="product-commands-panel"
+              tabindex="-1"
+            >
+              Commands
+            </button>
+            <button
+              id="tab-configuration"
+              class="product-tab"
+              role="tab"
+              data-product-tab="configuration"
+              aria-selected="false"
+              aria-controls="product-configuration-panel"
+              tabindex="-1"
+            >
+              Configuration
+            </button>
+          </div>
+          <section
+            id="product-policies-panel"
+            role="tabpanel"
+            aria-labelledby="tab-policies"
+          >
+            <div class="section-heading mb-4">
+              <p class="section-note">
+                Shared manifest templates, not a live cluster inventory.
+              </p>
+              <a href="#policies" class="text-xs font-semibold"
+                >Open Policies &rarr;</a
+              >
+            </div>
+            <div id="product-policies" class="space-y-3"></div>
+          </section>
+          <section
+            id="product-commands-panel"
+            class="panel"
+            role="tabpanel"
+            aria-labelledby="tab-commands"
+            hidden
+          >
+            <div class="section-heading">
+              <h3>Useful commands</h3>
+              <span class="badge">COPY ONLY</span>
+            </div>
+            <p class="section-note mt-2">
+              Explicit context targets, labelled writes, and no backend
+              execution of these recipe strings. Guest syscall capture uses a
+              separately managed, bounded lease in the Live viewer.
+            </p>
+            <form id="command-target-form" class="command-target-form">
+              <label
+                >Workload namespace<input
+                  id="command-namespace"
+                  value="workloads"
+                  required
+                  maxlength="63"
+              /></label>
+              <label
+                >Test pod name<input
+                  id="command-pod-name"
+                  value="sj-network-debug"
+                  required
+                  maxlength="63"
+              /></label>
+              <button type="submit" class="secondary">Update commands</button>
+            </form>
+            <p id="command-context" class="section-note"></p>
+            <div id="command-error" class="error mt-3" role="alert"></div>
+            <div id="product-commands"></div>
+          </section>
+          <section
+            id="product-configuration-panel"
+            role="tabpanel"
+            aria-labelledby="tab-configuration"
+            hidden
+          >
+            <p id="product-requirements" class="notice mb-5"></p>
+            <div class="product-breakdown">
+              <form id="product-config-form" class="panel space-y-4">
+                <h3>Local product configuration</h3>
+                <p id="product-config-origin" class="section-note"></p>
+                <label
+                  >Product settings (local YAML)<textarea
+                    id="product-yaml"
+                    class="code"
+                    spellcheck="false"
+                    required
+                  ></textarea>
+                </label>
+                <label
+                  >Cluster-specific notes<textarea
+                    id="product-config-notes"
+                    rows="3"
+                  ></textarea>
+                </label>
+                <div id="product-error" class="error" role="alert"></div>
+                <div class="dialog-actions">
+                  <button type="submit">Save local configuration</button>
+                </div>
+              </form>
+              <aside class="panel h-fit">
+                <h3 class="mb-4">Documentation &amp; dependencies</h3>
+                <div id="product-references" class="detail-references"></div>
+              </aside>
+            </div>
+          </section>
+        </div>
+      </section>
+      <footer
+        role="contentinfo"
+        class="mt-10 flex items-center gap-2 border-t border-slate-200 pt-5 text-xs text-slate-500"
+      >
+        <span>Straightjacket</span>
+        <span aria-hidden="true">&middot;</span>
+        <a href="/license" target="_blank" rel="noopener">Apache License 2.0</a>
+      </footer>
+      <div id="message" role="status" hidden></div>
+    </main>
+    <section
+      id="live-job-panel"
+      class="operations-console"
+      aria-label="Operation console"
+      hidden
+    >
+      <div
+        id="operations-resize"
+        class="operations-resize"
+        role="separator"
+        aria-label="Resize operation console"
+        aria-orientation="horizontal"
+        aria-controls="live-job-panel"
+        tabindex="0"
+        title="Drag to resize; use arrow keys when focused"
+      >
+        <span></span>
+      </div>
+      <div class="operations-console-inner">
+        <div
+          class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800 py-3"
+        >
+          <div
+            class="flex min-w-0 flex-wrap gap-2"
+            role="group"
+            aria-label="Console output"
+          >
+            <button
+              id="operations-jobs-view"
+              class="console-action"
+              aria-label="Operation progress"
+              aria-pressed="true"
+            >
+              Jobs
+            </button>
+            <button
+              id="operations-stream-view"
+              class="console-action"
+              aria-label="Workload stream"
+              aria-pressed="false"
+              hidden
+            >
+              Workload
+            </button>
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            <button
+              id="operations-popout"
+              class="console-action"
+              aria-label="Pop out operation console"
+              title="Pop out into a separate window"
+            >
+              <svg
+                class="size-4"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                aria-hidden="true"
+              >
+                <path
+                  d="M11 3h6v6m0-6-8 8M7 3H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <button
+              id="operations-dock"
+              class="console-action"
+              aria-label="Dock operation console"
+              title="Return to the main window"
+              hidden
+            >
+              <svg
+                class="size-4"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                aria-hidden="true"
+              >
+                <path
+                  d="M9 11H3V5m0 6 8-8M7 17h9a1 1 0 0 0 1-1V7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <button
+              id="operations-close"
+              class="console-action"
+              aria-label="Close operation console"
+              title="Close panel (Escape)"
+            >
+              <svg
+                class="size-4"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                aria-hidden="true"
+              >
+                <path d="m5 5 10 10M5 15 15 5" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div id="operations-job-pane" class="flex min-h-0 flex-1 flex-col">
+          <div class="flex shrink-0 items-center justify-between gap-3 pt-3">
+            <p id="live-job-state" class="text-xs text-slate-400" role="status">
+              No operations yet.
+            </p>
+            <button id="live-job-cancel" class="console-action" hidden>
+              Cancel operation
+            </button>
+          </div>
+          <pre
+            id="live-job-output"
+            class="min-h-0 flex-1 overflow-auto py-4 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap text-slate-300"
+          >
+Reviewed operation progress will appear here.</pre>
+          <div
+            id="live-job-result"
+            class="max-h-24 shrink-0 overflow-auto text-xs text-slate-300"
+          ></div>
+          <p
+            class="shrink-0 border-t border-slate-800 py-3 text-[11px] text-slate-500"
+          >
+            Closing keeps jobs running. Cancel cannot undo writes or rollouts.
+          </p>
+        </div>
+        <section
+          id="operations-stream-pane"
+          class="flex min-h-0 flex-1 flex-col gap-3 py-3"
+          aria-label="Workload stream"
+          hidden
+        >
+          <div
+            class="flex shrink-0 flex-wrap items-center justify-between gap-3"
+          >
+            <div>
+              <p id="operations-stream-target" class="text-xs text-slate-300">
+                Workload syscalls
+              </p>
+              <p
+                id="operations-stream-state"
+                class="text-xs text-slate-400"
+                role="status"
+              >
+                Stopped
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button
+                id="operations-stream-pause"
+                class="console-action"
+                aria-label="Pause stream view"
+                disabled
+              >
+                Pause view
+              </button>
+              <button
+                id="operations-stream-stop"
+                class="console-action"
+                aria-label="Stop stream"
+                disabled
+              >
+                Stop
+              </button>
+              <button
+                id="operations-stream-clear"
+                class="console-action"
+                aria-label="Clear stream view"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+    <dialog id="library-ubuntu-dialog" aria-labelledby="library-ubuntu-title">
+      <form id="library-ubuntu-form" class="space-y-4" novalidate>
+        <h2 id="library-ubuntu-title">Deploy ubuntu-basic</h2>
+        <p id="library-ubuntu-target" class="section-note"></p>
+        <p class="section-note">
+          Creates reviewed gVisor workload resources without replacing existing
+          objects. Single Pods receive unique names. Multi-Pod bundles require a
+          new restricted namespace and include explicitly reviewed internal
+          network permissions. Provider credentials and the external credential
+          proxy are never installed by Library.
+        </p>
+        <button id="library-ubuntu-connect" type="button">
+          Connect selected cluster
+        </button>
+        <button id="library-ubuntu-discover" type="button" class="secondary">
+          Get clusters
+        </button>
+        <input id="library-ubuntu-name" type="hidden" value="ubuntu-basic" />
+        <label>
+          Namespace
+          <select id="library-ubuntu-namespace" required>
+            <option value="">Select a namespace</option>
+            <option value="__create_namespace__">
+              Create new namespace...
+            </option>
+          </select>
+        </label>
+        <div id="library-ubuntu-namespace-new" class="space-y-3" hidden>
+          <label>
+            New namespace name
+            <input
+              id="library-ubuntu-namespace-name"
+              maxlength="63"
+              pattern="[a-z0-9]([a-z0-9\-]*[a-z0-9])?"
+              required
+              disabled
+            />
+          </label>
+          <p class="section-note">
+            This namespace will be created with restricted Pod Security when you
+            confirm the workload deployment. No separate creation step.
+          </p>
+          <p id="library-ubuntu-namespace-connection-note" class="section-note">
+            Connect the selected cluster above to deploy the namespace and
+            workload.
+          </p>
+        </div>
+        <button
+          id="library-ubuntu-preview"
+          type="button"
+          class="secondary"
+          disabled
+        >
+          Preview YAML &amp; command
+        </button>
+        <details id="library-ubuntu-spec">
+          <summary class="text-xs font-semibold">
+            Workload specification
+          </summary>
+          <p class="section-note mt-3">
+            Local file:
+            <code id="library-ubuntu-file" class="break-all"></code>. The
+            namespace is supplied at deployment. Kubernetes assigns the final
+            unique Pod name at creation; dry-run names are examples.
+          </p>
+          <pre
+            id="library-ubuntu-yaml"
+            class="command mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words"
+          ></pre>
+          <button
+            id="library-ubuntu-copy"
+            type="button"
+            class="secondary mt-2"
+            disabled
+          >
+            Copy Pod YAML
+          </button>
+          <a id="library-ubuntu-download" class="button secondary" download>
+            Download YAML
+          </a>
+        </details>
+        <details open>
+          <summary
+            id="library-ubuntu-command-title"
+            class="text-xs font-semibold"
+          >
+            Command equivalent
+          </summary>
+          <p id="library-ubuntu-command-note" class="section-note mt-3">
+            Copy-only; writes to the selected cluster using the local YAML file.
+            Requires mise, the pinned kubectl and valid credentials.
+          </p>
+          <pre
+            id="library-ubuntu-command"
+            class="command mt-3 overflow-auto whitespace-pre-wrap break-words"
+          ></pre>
+          <button
+            id="library-ubuntu-copy-command"
+            type="button"
+            class="secondary mt-2"
+            disabled
+          >
+            Copy deploy command
+          </button>
+        </details>
+        <p id="library-ubuntu-status" class="section-note" role="status"></p>
+        <div id="library-ubuntu-error" class="error" role="alert"></div>
+        <p
+          id="library-ubuntu-prerequisites"
+          class="section-note"
+          role="status"
+        ></p>
+        <div class="dialog-actions">
+          <button
+            type="button"
+            class="secondary"
+            data-close="library-ubuntu-dialog"
+          >
+            Close
+          </button>
+          <button id="library-ubuntu-review" type="submit">
+            Review &amp; deploy ubuntu-basic
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="library-view-dialog" aria-labelledby="library-view-title">
+      <div class="space-y-4">
+        <h2 id="library-view-title">Pod specification</h2>
+        <p id="library-view-path" class="section-note break-all"></p>
+        <pre
+          id="library-view-yaml"
+          class="command max-h-96 overflow-auto whitespace-pre-wrap break-words"
+        ></pre>
+        <div id="library-view-error" class="error" role="alert"></div>
+        <div class="dialog-actions">
+          <button
+            type="button"
+            class="secondary"
+            data-close="library-view-dialog"
+          >
+            Close
+          </button>
+          <a id="library-view-download" class="button secondary" download
+            >Download YAML</a
+          >
+          <button id="library-view-copy" type="button" class="secondary">
+            Copy YAML
+          </button>
+          <button id="library-view-edit" type="button" class="secondary">
+            Edit
+          </button>
+          <button id="library-view-deploy" type="button">Deploy</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="library-editor-dialog" aria-labelledby="library-editor-title">
+      <form id="library-editor-form" class="space-y-4">
+        <h2 id="library-editor-title">Add workload file</h2>
+        <p class="section-note">
+          Save a Pod or a named v1 List bundle of gVisor Pods, private Services
+          and the exact scoped bundle network policy. Omit resource namespaces;
+          bundles require a new restricted namespace. Saving never deploys
+          anything. Do not store credentials or private keys here.
+        </p>
+        <label>Name<input id="library-name" required maxlength="100" /></label>
+        <label
+          >Description<input id="library-description" maxlength="2000"
+        /></label>
+        <label
+          >Tags, comma-separated<input
+            id="library-tags"
+            placeholder="ubuntu, networking, testing"
+        /></label>
+        <label
+          >Load YAML file<input
+            id="library-file"
+            type="file"
+            accept=".yaml,.yml,text/yaml,application/yaml"
+        /></label>
+        <label
+          >Workload YAML<textarea
+            id="library-yaml"
+            class="code"
+            rows="16"
+            required
+            spellcheck="false"
+          ></textarea>
+        </label>
+        <div id="library-editor-error" class="error" role="alert"></div>
+        <div class="dialog-actions">
+          <button
+            type="button"
+            class="secondary"
+            data-close="library-editor-dialog"
+          >
+            Cancel
+          </button>
+          <button id="library-save" type="submit">Save workload file</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="library-delete-dialog" aria-labelledby="library-delete-title">
+      <form id="library-delete-form" class="space-y-4">
+        <h2 id="library-delete-title">Delete Library file?</h2>
+        <p>
+          Delete <strong id="library-delete-name"></strong> and its managed
+          local YAML snapshots?
+        </p>
+        <p class="section-note">
+          Running Pods and repository example files are not changed. This cannot
+          be undone.
+        </p>
+        <div id="library-delete-error" class="error" role="alert"></div>
+        <div class="dialog-actions">
+          <button
+            type="button"
+            class="secondary"
+            data-close="library-delete-dialog"
+          >
+            Cancel
+          </button>
+          <button id="library-delete-confirm" type="submit">Delete file</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="domain-list-dialog" aria-labelledby="domain-list-title">
+      <form id="domain-list-form">
+        <fieldset
+          id="domain-list-fields"
+          class="min-w-0 space-y-4 border-0 p-0"
+        >
+          <h2 id="domain-list-title">New baseline domain list</h2>
+          <p class="section-note">
+            Publishing creates a new shared version. Previous versions and
+            running clusters are unchanged. Latest references use the new
+            version on future use.
+          </p>
+          <label
+            >Name<input id="domain-list-name" required maxlength="100"
+          /></label>
+          <label
+            >Description<input id="domain-list-description" maxlength="2000"
+          /></label>
+          <label
+            >Domains, one per line<textarea
+              id="domain-list-domains"
+              rows="8"
+              required
+              spellcheck="false"
+            ></textarea>
+          </label>
+          <label
+            >Reference URLs, one per line<textarea
+              id="domain-list-references"
+              rows="2"
+              spellcheck="false"
+            ></textarea>
+          </label>
+          <div id="domain-list-error" class="error" role="alert"></div>
+          <div class="dialog-actions">
+            <button
+              type="button"
+              class="secondary"
+              data-close="domain-list-dialog"
+            >
+              Cancel
+            </button>
+            <button type="submit">Publish domain list</button>
+          </div>
+        </fieldset>
+      </form>
+    </dialog>
+    <dialog id="profile-import-dialog" aria-labelledby="profile-import-title">
+      <form id="profile-import-form" class="space-y-4">
+        <h2 id="profile-import-title">Import custom profile</h2>
+        <p class="section-note">
+          Imports a local copy with frozen domain lists. Nothing is applied to a
+          cluster.
+        </p>
+        <label
+          >Profile name<input id="profile-import-name" maxlength="100" required
+        /></label>
+        <label
+          >Exported bundle<input
+            id="profile-import-file"
+            type="file"
+            accept=".json,application/json"
+            required
+        /></label>
+        <div id="profile-import-error" class="error" role="alert"></div>
+        <div class="dialog-actions">
+          <button
+            type="button"
+            class="secondary"
+            data-close="profile-import-dialog"
+          >
+            Cancel
+          </button>
+          <button id="profile-import-confirm" type="submit">
+            Import profile
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="profile-name-dialog">
+      <form id="profile-name-form" class="space-y-4">
+        <h2>Save a new profile</h2>
+        <p class="section-note">
+          The baseline stays unchanged. Give your customized policy bundle a
+          friendly name.
+        </p>
+        <label
+          >Profile name<input
+            id="profile-friendly-name"
+            required
+            maxlength="100"
+            autocomplete="off"
+        /></label>
+        <div id="profile-name-error" class="error" role="alert"></div>
+        <div class="dialog-actions">
+          <button
+            type="button"
+            class="secondary"
+            data-close="profile-name-dialog"
+          >
+            Cancel</button
+          ><button type="submit">Save new profile</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="profile-delete-dialog" aria-labelledby="profile-delete-title">
+      <form id="profile-delete-form" class="space-y-4">
+        <h2 id="profile-delete-title">Delete profile?</h2>
+        <p>Delete <strong id="profile-delete-name"></strong>?</p>
+        <p class="section-note">
+          This permanently deletes the saved custom profile, not policies on a
+          cluster. Draft selections return to development. Last-loaded history
+          and other profiles are kept.
+        </p>
+        <div id="profile-delete-error" class="error" role="alert"></div>
+        <div class="dialog-actions">
+          <button
+            id="profile-delete-cancel"
+            type="button"
+            class="secondary"
+            data-close="profile-delete-dialog"
+          >
+            Cancel
+          </button>
+          <button id="profile-delete-confirm" type="submit" class="danger">
+            Delete profile
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="profile-policy-editor">
+      <form id="profile-policy-form" class="space-y-4">
+        <div class="dialog-heading">
+          <h2 id="profile-policy-title">Profile policy</h2>
+          <button
+            type="button"
+            class="secondary"
+            data-close="profile-policy-editor"
+          >
+            Close
+          </button>
+        </div>
+        <p id="profile-policy-note" class="section-note"></p>
+        <p id="profile-policy-version" class="section-note" role="status"></p>
+        <div class="form-row">
+          <label id="profile-policy-release-field"
+            >Policy version<select id="profile-policy-version-select"></select
+          ></label>
+          <label
+            >New release size<select id="profile-policy-bump">
+              <option value="patch">Patch (default)</option>
+              <option value="minor">Minor</option>
+              <option value="major">Major</option>
+            </select></label
+          >
+        </div>
+        <label
+          >Policy YAML<textarea
+            id="profile-policy-yaml"
+            class="code"
+            spellcheck="false"
+            required
+          ></textarea>
+        </label>
+        <div id="profile-policy-error" class="error" role="alert"></div>
+        <div class="dialog-actions">
+          <button id="remove-profile-policy" type="button" class="danger">
+            Remove from profile</button
+          ><button id="save-profile-policy" type="submit">Save profile</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="live-confirm-dialog">
+      <form method="dialog" class="space-y-4">
+        <div class="dialog-heading">
+          <h2 id="live-confirm-title">Review operation</h2>
+          <button value="cancel" class="secondary" formnovalidate>
+            Cancel
+          </button>
+        </div>
+        <div id="live-confirm-details" class="space-y-3"></div>
+        <label id="live-confirm-ack-field" class="checkbox-field" hidden>
+          <input id="live-confirm-ack" type="checkbox" />
+          I understand the rollout may interrupt cluster networking and live
+          streams.
+        </label>
+        <div class="dialog-actions">
+          <button id="live-confirm-apply" value="confirm">Confirm</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="policy-dialog">
+      <form id="policy-form">
+        <div class="dialog-heading">
+          <div>
+            <small>POLICY EDITOR</small>
+            <h2 id="editor-title">New policy</h2>
+          </div>
+          <button
+            type="button"
+            class="close secondary"
+            data-close="policy-dialog"
+            aria-label="Close editor"
+          >
+            Close
+          </button>
+        </div>
+        <p class="section-note">
+          Structural YAML checks only, not API-server dry-run. Keep
+          secrets/private keys out of the catalog. No apply/delete operation
+          targets your cluster.
+        </p>
+        <p id="policy-version-detail" class="section-note"></p>
+        <label
+          >New release size<select id="policy-bump">
+            <option value="patch">Patch (default)</option>
+            <option value="minor">Minor</option>
+            <option value="major">Major</option>
+          </select></label
+        >
+        <label
+          >Manifest YAML<textarea
+            id="policy-yaml"
+            required
+            spellcheck="false"
+            class="code"
+          ></textarea>
+        </label>
+        <div class="form-row">
+          <label
+            >Catalog stage<select id="policy-stage">
+              <option value="draft">Draft</option>
+              <option value="baseline">Repository baseline</option>
+              <option value="reviewed">Reviewed locally</option>
+            </select></label
+          ><label
+            >Review notes<textarea
+              id="policy-notes"
+              rows="3"
+              placeholder="Scope, dependencies, safety considerations..."
+            ></textarea>
+          </label>
+        </div>
+        <div id="policy-error" class="error" role="alert"></div>
+        <div class="dialog-actions">
+          <button type="button" id="delete-policy" class="danger" hidden>
+            Delete local template</button
+          ><a id="export-policy" class="button secondary" hidden>Export YAML</a
+          ><button type="submit">Save to catalog</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="import-dialog">
+      <form id="import-form">
+        <div class="dialog-heading">
+          <h2>Import policy YAML</h2>
+          <button type="button" class="secondary" data-close="import-dialog">
+            Close
+          </button>
+        </div>
+        <p>
+          Multi-document imports are atomic: conflicts reject the entire import.
+        </p>
+        <label
+          >Choose a YAML file<input
+            id="import-file"
+            type="file"
+            accept=".yaml,.yml" /></label
+        ><label
+          >YAML documents<textarea
+            id="import-yaml"
+            required
+            class="code"
+            spellcheck="false"
+          ></textarea>
+        </label>
+        <div id="import-error" class="error" role="alert"></div>
+        <div class="dialog-actions">
+          <button type="submit">Import as drafts</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="technology-dialog">
+      <form id="technology-form">
+        <div class="dialog-heading">
+          <h2 id="technology-title"></h2>
+          <button
+            type="button"
+            class="secondary"
+            data-close="technology-dialog"
+          >
+            Close
+          </button>
+        </div>
+        <label
+          >Integration stage<select id="technology-stage">
+            <option value="baseline">Repository baseline</option>
+            <option value="research">Research / not deployed</option>
+            <option value="blocked">Blocked / prerequisites missing</option>
+            <option value="not-selected">Not selected</option>
+          </select></label
+        ><label
+          >Review notes<textarea id="technology-notes" rows="8"></textarea>
+        </label>
+        <div id="technology-error" class="error" role="alert"></div>
+        <div class="dialog-actions">
+          <button type="submit">Save review notes</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="cli-tools-dialog" class="wide">
+      <div class="dialog-heading">
+        <h2>Connection setup</h2>
+        <button type="button" class="secondary" data-close="cli-tools-dialog">
+          Close
+        </button>
+      </div>
+      <div id="cli-tools-error" class="error" role="alert"></div>
+      <details id="live-tools-panel" class="panel" open>
+        <summary class="section-heading">
+          <h3>Command-line tools</h3>
+          <span class="badge">mise pins</span>
+        </summary>
+        <p class="section-note mt-4">
+          Check installed versions or install the project's pinned tools with
+          mise. Installation runs only when you confirm it.
+        </p>
+        <div
+          id="live-tools"
+          class="my-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
+        ></div>
+        <div class="flex flex-wrap gap-2">
+          <button id="live-tools-refresh" class="secondary">
+            Refresh tool status
+          </button>
+          <button id="live-tools-install">Install selected pins</button>
+          <button id="live-azure-login" class="secondary">
+            Copy Azure login command
+          </button>
+        </div>
+      </details>
+    </dialog>
+  </body>
+</html>
