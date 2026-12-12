@@ -30,7 +30,8 @@ def test_program_runs_from_infra_with_example_stack_config(
     lab = program["lab"]
 
     def check(_values: list[object]) -> None:
-        assert mocks.resources["aks"].inputs["resourceName"] == "straightjacket-dev"
+        assert mocks.resources["aks"].inputs["resourceName"] == "straightjacket"
+        assert mocks.resources["aks"].inputs["dnsPrefix"] == "straightjacket"
         assert exports["monitoring_enabled"] is monitoring_enabled
         assert exports["sandbox_controller_enabled"] is False
         assert ("sentinel_workspace_id" in exports) is monitoring_enabled
