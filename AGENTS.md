@@ -124,7 +124,11 @@ absent release in Pulumi before resuming destroy; do not discard unrelated state
 - Root signing keys stay local and out of Key Vault, Pulumi inputs/outputs,
   source, logs and companion notes. Keep credentials/passphrases out of files.
 - Proxy leaf/key material goes through Key Vault and CSI, not source or Pulumi
-  resource inputs. ECDSA leaf profiles must not request RSA key-encipherment usage.
+  resource inputs. The opt-in managed-inspection exception uses cert-manager
+  platform-only TLS Secrets and Cilium SDS for short-lived leaves. Its intermediate
+  uses a separate signing vault/CSI identity and system-node consumer; the root
+  stays local. Never share signer access with the all-node proxy reader.
+  ECDSA leaf profiles must not request RSA key-encipherment usage.
 - `straightjacket-system/lab-root-ca` contains only the public `ca.crt`.
   `lab-proxy-tls` contains private proxy material and must not be copied as trust.
   `lab-origin-trust` contains the public upstream CA bundle, not lab signing keys.

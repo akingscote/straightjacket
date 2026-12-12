@@ -513,6 +513,8 @@ def is_cluster_dns(rule: Rule) -> bool:
 
 
 def reviewed_web(rule: Rule) -> bool:
+    from straightjacket_profiles.inspection import terminating_secret
+
     if rule.deny or rule.direction != "egress" or any(peer.kind != "fqdn" for peer in rule.peers):
         return False
     names = [peer.value for peer in rule.peers]
@@ -534,8 +536,7 @@ def reviewed_web(rule: Rule) -> bool:
     if port.first == 443:
         return (
             set(rule.group.get("serverNames", [])) == set(names)
-            and rule.group.get("terminatingTLS")
-            == {"secret": {"namespace": "straightjacket-system", "name": "lab-proxy-tls"}}
+            and terminating_secret(rule.group.get("terminatingTLS"), names)
             and rule.group.get("originatingTLS")
             == {"secret": {"namespace": "straightjacket-system", "name": "lab-origin-trust"}}
         )

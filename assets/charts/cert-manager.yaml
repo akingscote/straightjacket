@@ -1,0 +1,46 @@
+crds:
+  enabled: true
+  keep: false
+global:
+  leaderElection:
+    namespace: straightjacket-system
+clusterResourceNamespace: straightjacket-system
+extraArgs:
+  - --namespace=straightjacket-system
+  - --enable-certificate-owner-ref=true
+nodeSelector:
+  kubernetes.azure.com/mode: system
+tolerations:
+  - key: CriticalAddonsOnly
+    operator: Exists
+    effect: NoSchedule
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+webhook:
+  nodeSelector:
+    kubernetes.azure.com/mode: system
+  tolerations:
+    - key: CriticalAddonsOnly
+      operator: Exists
+      effect: NoSchedule
+cainjector:
+  extraArgs:
+    - --namespace=straightjacket-system
+  nodeSelector:
+    kubernetes.azure.com/mode: system
+  tolerations:
+    - key: CriticalAddonsOnly
+      operator: Exists
+      effect: NoSchedule
+startupapicheck:
+  nodeSelector:
+    kubernetes.azure.com/mode: system
+  tolerations:
+    - key: CriticalAddonsOnly
+      operator: Exists
+      effect: NoSchedule

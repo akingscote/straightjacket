@@ -8,8 +8,10 @@ These are priorities, not promised features or release dates.
   a lossy viewer must not define the core guarantee.
 - **Credential isolation:** safe concurrent named bindings and credential-path
   HTTP observation without leaking injected values.
-- **Dynamic TLS inspection:** policy-authorised destination certificates from a
-  protected signer, retaining the offline root and verified upstream TLS.
+- **Real-time TLS inspection:** generic, profile-authorised inspection through
+  Cilium-managed Envoy, independent of AI frameworks or downstream processing.
+  Managed profile-update certificates are opt-in; extend workflow/capture
+  compatibility and qualification without claiming first-handshake issuance.
 - **Forensics:** snapshot-time filesystem acquisition, clear consistency/coverage
   metadata, and better offline inspection. Memory checkpoints are not disk images.
 - **Processing:** richer detection, retention management, OTLP and policy proposals.

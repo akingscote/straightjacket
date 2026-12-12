@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inspection-issuer-cache
+  namespace: straightjacket-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: inspection-issuer-cache
+  template:
+    metadata:
+      labels:
+        app: inspection-issuer-cache
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: inspection-pki
+      nodeSelector:
+        kubernetes.azure.com/mode: system
+      tolerations:
+        - key: CriticalAddonsOnly
+          operator: Exists
+          effect: NoSchedule
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65535
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: cache
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+            limits:
+              cpu: 20m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: issuer
+              mountPath: /mnt/issuer
+              readOnly: true
+      volumes:
+        - name: issuer
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: inspection-pki

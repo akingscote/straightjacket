@@ -107,6 +107,13 @@ It grants exact DNS via cluster DNS, exact FQDN/SNI/HTTP authority on 443, and
 the platform `lab-proxy-tls`/`lab-origin-trust` contexts.
 Inspection certificates must cover the selected names.
 
+Managed profile certificate issuance does not automatically make a policy
+compatible with full-body capture. Additional profile HTTPS policies and their
+`sj-inspection-*` certificate references are currently refused by the capture
+compatibility checks. Hubble HTTP metadata and the independent network/DNS
+streams remain available. Do not remove an allow policy or bypass the capture
+guard merely to obtain a body recording.
+
 Missing policy fails closed. Unknown additional policies, broad DNS or ambiguous
 scope fail capture preflight. The observer retains the original scoped policy
 and ends capture if its UID/generation/selector changes.

@@ -4,6 +4,7 @@ import pytest
 import yaml
 from conftest import REPOSITORY
 from live_fakes import installed_namespace_scope, pod_value
+from straightjacket_profiles.egress import EGRESS_SCOPE, isolate_scoped_egress
 from straightjacket_profiles.namespaces import (
     PROCESSING_NAMESPACE,
     historical_namespace_scope,
@@ -66,12 +67,19 @@ def review(client, connection, profile):
 
 
 @pytest.mark.parametrize("mode", ["legacy", "disabled"])
-def test_historical_profiles_remain_frozen_and_usable_with_safe_installed_scope(live_client, mode):
+@pytest.mark.parametrize("scoped", [False, True])
+def test_historical_profiles_remain_frozen_and_usable_with_safe_installed_scope(
+    live_client, mode, scoped
+):
     client, live = live_client
     baseline = enable_profiles(client, live)
     historical = historical_profile(client, baseline)
     original = copy.deepcopy(historical["policies"])
     install_mode(live, mode)
+    if scoped:
+        live.processes.profile_policies[NETWORK] = [
+            isolate_scoped_egress(document) for document in live.processes.profile_policies[NETWORK]
+        ]
     connection = connect(client)
     planned = plan(client, connection, historical)
     assert planned["ready"], planned["blockers"]
@@ -85,6 +93,15 @@ def test_historical_profiles_remain_frozen_and_usable_with_safe_installed_scope(
     assert persisted["policies"] == original
     active = client.get("/api/live/connections/" + connection["id"] + "/profiles/active").json()
     assert active["state"] == "matched", active
+    if scoped:
+        allowlist = next(
+            item
+            for item in live.processes.profile_policies[NETWORK]
+            if item["metadata"]["name"] == "non-system-dns-https-allowlist"
+        )
+        assert {"key": "k8s:" + EGRESS_SCOPE, "operator": "DoesNotExist"} in allowlist["spec"][
+            "endpointSelector"
+        ]["matchExpressions"]
     gvisor = next(
         document
         for document in live.processes.profile_policies[VAPS]

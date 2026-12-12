@@ -297,6 +297,8 @@ class NativePolicies:
                         exact_domains([item["matchName"] for item in entry["rules"]["dns"]])
                     continue
                 if rule.get("toFQDNs"):
+                    from straightjacket_profiles.inspection import terminating_secret
+
                     if direction != "egress" or peer_field in rule:
                         raise ValueError("External egress cannot be combined with workload peers.")
                     names = exact_domains([item.get("matchName") for item in rule["toFQDNs"]])
@@ -320,15 +322,7 @@ class NativePolicies:
                         != {"ports", "serverNames", "terminatingTLS", "originatingTLS", "rules"}
                         or entry.get("ports") != [{"port": "443", "protocol": "TCP"}]
                         or set(entry.get("serverNames", [])) != set(names)
-                        or (
-                            entry.get("terminatingTLS")
-                            != {
-                                "secret": {
-                                    "namespace": "straightjacket-system",
-                                    "name": "lab-proxy-tls",
-                                }
-                            }
-                        )
+                        or not terminating_secret(entry.get("terminatingTLS"), names)
                         or (
                             entry.get("originatingTLS")
                             != {

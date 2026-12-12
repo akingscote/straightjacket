@@ -3,6 +3,7 @@ import re
 import pulumi
 import pulumi_kubernetes as k8s
 from straightjacket_profiles.egress import isolate_scoped_egress
+from straightjacket_profiles.inspection import compile_policy
 
 from straightjacket.assets import read_yaml
 from straightjacket.components.addons import Addons
@@ -86,9 +87,15 @@ class Workloads(pulumi.ComponentResource):
         )
         self.register_outputs({"namespace": self.namespace.metadata.name})
 
-    def install_profile(self) -> list[pulumi.Resource]:
+    def install_profile(
+        self, certificates: dict[str, pulumi.Resource] | None = None
+    ) -> list[pulumi.Resource]:
         resources: list[pulumi.Resource] = []
         for document in self.settings.deployment_profile.extras("cilium"):
+            dependencies: list[pulumi.Resource] = [self.allowlist, self.namespace]
+            if certificates is not None:
+                document, requests = compile_policy(document)
+                dependencies.extend(certificates[item["metadata"]["name"]] for item in requests)
             resources.append(
                 k8s.apiextensions.CustomResource(
                     "profile-cilium-" + key(document),
@@ -98,7 +105,7 @@ class Workloads(pulumi.ComponentResource):
                     spec=document["spec"],
                     opts=pulumi.ResourceOptions.merge(
                         self.kube_opts,
-                        pulumi.ResourceOptions(depends_on=[self.allowlist, self.namespace]),
+                        pulumi.ResourceOptions(depends_on=dependencies),
                     ),
                 )
             )

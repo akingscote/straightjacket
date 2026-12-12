@@ -7,6 +7,7 @@ from straightjacket.components.aks import Aks
 from straightjacket.components.credential_gateway import CredentialGateway
 from straightjacket.components.dedicated_hosts import DedicatedHosts
 from straightjacket.components.identities import Identities
+from straightjacket.components.inspection import ManagedInspection
 from straightjacket.components.monitoring import Monitoring
 from straightjacket.components.network import Network
 from straightjacket.components.pki import CertificateDistribution, KeyVaultPki
@@ -128,10 +129,19 @@ class Lab(pulumi.ComponentResource):
             if settings.credential_gateway.enabled
             else None
         )
+        self.inspection = (
+            ManagedInspection(
+                settings, self.resource_group, self.aks, self.pki, self.certificates, child_opts
+            )
+            if settings.pki.managed_inspection
+            else None
+        )
         self.workloads.allow_https(self.certificates.cache, self.certificates.origin_trust)
         self.sandbox.configure_trust(self.certificates.workload_trust)
         policies = [
-            *self.workloads.install_profile(),
+            *self.workloads.install_profile(
+                self.inspection.certificates if self.inspection is not None else None
+            ),
             *self.sandbox.install_profile(settings),
             *self.addons.install_profile(settings, self.aks, [self.workloads.namespace]),
         ]
@@ -149,6 +159,7 @@ class Lab(pulumi.ComponentResource):
                     *self.sandbox.trust_policies,
                     *policies,
                     *([self.credential_gateway] if self.credential_gateway else []),
+                    *([self.inspection.configuration] if self.inspection else []),
                 ],
             ),
         )

@@ -64,6 +64,10 @@ Policy application requires identity checks, native dry-run, expiring plans and
 revision checks. Partial writes are reported, not silently rolled back.
 Deleting a saved Library entry does not delete deployed Pods.
 
+Frozen historical profiles are compared with the installed namespace reservation
+and scoped-egress exclusions. Loading an older snapshot does not remove current
+platform exclusions or rewrite the saved snapshot.
+
 ## Workload monitoring and system diagnostics
 
 Choose **Workload > Telemetry > Workload syscalls** for guest activity.
@@ -121,6 +125,14 @@ requires an application gateway URL.
 Public trust injection is not universal TLS compatibility or dynamic signing.
 Custom stores/pinning need explicit support; changing roots can require reviewed
 Pod recreation. [PKI / CSI](../../docs/pki-csi.md).
+
+When managed inspection is installed, profile reviews automatically include
+cert-manager requests for new exact HTTPS destinations. Apply waits for the
+certificates and rechecks the reviewed inputs before granting network access.
+No Secret values or workload commands are involved. A failed review may leave
+prepared certificates; partial results identify them. This is profile-update
+issuance through existing Envoy, not first-handshake signing. Standalone workbench
+and credential-binding prerequisites remain separate.
 
 ## Architecture explorer
 
