@@ -76,6 +76,8 @@ spec:
             items:
               - key: install.py
                 path: install.py
+              - key: host_canaries.py
+                path: straightjacket/host_canaries.py
               - key: telemetry-__init__.py
                 path: straightjacket_telemetry/__init__.py
               - key: telemetry-wire.py

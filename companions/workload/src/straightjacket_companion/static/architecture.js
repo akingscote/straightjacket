@@ -325,8 +325,11 @@ const components = {
     summary:
       "Reconciles pinned runsc, containerd integration and verified runtime readiness.",
     detail:
-      "Verifies the pinned archive/checksum and active CRI handler; preserves AKS containerd configuration. Restarts containerd only when needed. It also supervises the node-owned telemetry agent and packages the separate fixed, protocol-1 node-PCAP helper. Node capture requires explicit CLI/SDK scope acknowledgement and a reviewed installer rollout; it is not started implicitly. This is custom lab integration, not Microsoft's managed sandboxing runtime.",
-    links: [["gVisor settings", "#product/gvisor"]],
+      "Verifies the pinned archive/checksum and active CRI handler; preserves AKS containerd configuration. Restarts containerd only when needed. Reconciles inert host canary files on workload nodes, including scale-out and reimage. File coverage is separate from runtime readiness and Tetragon policy state. It also supervises the node-owned telemetry agent and packages the separate fixed, protocol-1 node-PCAP helper. Node capture requires explicit CLI/SDK scope acknowledgement and a reviewed installer rollout; it is not started implicitly. This is custom lab integration, not Microsoft's managed sandboxing runtime.",
+    links: [
+      ["gVisor settings", "#product/gvisor"],
+      ["Canary opens (host events)", "#insight/tetragon"],
+    ],
   },
   containerd: {
     name: "containerd / runsc",
@@ -567,7 +570,7 @@ const components = {
     summary:
       "Host-kernel events exported by tetragon / export-stdout, not guest syscall telemetry.",
     detail:
-      "Host filters can attribute events to Pods, but cannot provide equivalent visibility into gVisor's guest syscalls. Development v6 includes one fixed observe-only node policy for selected file-open metadata and TCP connections, alongside base exec/exit export. Profile loaders accept that bundled specification, not arbitrary cluster-wide probes, signals or overrides. It must be reviewed/applied before its events exist; collector readiness is not ingestion proof. Other host enforcement against runtime processes may affect a whole sandbox. The independent gVisor activity source observes guest activity instead.",
+      "The platform baseline exports exact-path workload-host canary opens to stdout without a companion or central sink. An open is not proof of escape. Development v6 separately includes an observe-only profile policy for file-open metadata and TCP connections. Profile loaders accept that bundled specification, not arbitrary cluster-wide probes, signals or overrides. Host events are not guest syscalls, and collector readiness is not ingestion proof.",
     links: [
       ["Host events", "#insight/tetragon"],
       ["Tetragon policies", "#product/tetragon"],
@@ -914,7 +917,7 @@ const views = {
           body: [
             "Pinned runsc + containerd",
             "CRI / readiness reconciliation",
-            "Mounted native capture policy",
+            "Capture policy / host canaries",
           ],
         },
       ],
@@ -1003,7 +1006,7 @@ const views = {
         225,
         {
           height: 145,
-          body: ["Policy watch / host eBPF", "Exports host-kernel events"],
+          body: ["Policy watch / host eBPF", "Canary opens + host events"],
           containers: [
             {
               id: "tetragon",
@@ -1441,7 +1444,7 @@ const views = {
       [
         "probes",
         "tetragon",
-        "Host eBPF / events",
+        "Host events / canary opens",
         "observe",
         [
           [1345, 947],

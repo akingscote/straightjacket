@@ -90,8 +90,12 @@ class Sandbox(pulumi.ComponentResource):
             ],
             opts=kube_opts,
         )
-        script_text = (Path(__file__).resolve().parents[1] / "runtime_installer.py").read_text()
-        scripts = {"install.py": script_text, **installer_files()}
+        source = Path(__file__).resolve().parents[1]
+        scripts = {
+            "install.py": (source / "runtime_installer.py").read_text(),
+            "host_canaries.py": (source / "host_canaries.py").read_text(),
+            **installer_files(),
+        }
         script = k8s.core.v1.ConfigMap(
             f"{name}-installer-script",
             metadata={"name": "gvisor-installer", "namespace": runtime_namespace.metadata.name},

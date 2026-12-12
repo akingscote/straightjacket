@@ -74,6 +74,8 @@ Choose **Workload > Telemetry > Workload syscalls** for guest activity.
 Choose **System > Telemetry > gVisor diagnostics** for native Sentry logs.
 Application stdout, Tetragon host events, flows, DNS, HTTP and packets are
 different sources; see [telemetry](../../docs/telemetry.md).
+The Tetragon host-event viewer identifies [host canary opens](../../docs/host-canaries.md)
+by path, node and binary. Leave workload filters unset to include host processes.
 
 Only eligible running gVisor workload Pods appear in guest capture. One Pod is
 one sandbox; container names are metadata, not container-only capture targets.

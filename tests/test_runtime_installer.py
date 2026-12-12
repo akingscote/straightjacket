@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from straightjacket_telemetry import installer_files
 
-from straightjacket import runtime_installer
+from straightjacket import host_canaries, runtime_installer
 from straightjacket.assets import read_yaml
 from straightjacket.config import SandboxConfig
 from straightjacket.runtime_installer import IMPORT_PATH, runtime_configuration
@@ -19,6 +19,7 @@ from straightjacket.runtime_installer import IMPORT_PATH, runtime_configuration
 def test_shipped_telemetry_and_installer_import_without_site_packages(tmp_path: Path) -> None:
     files = {
         "install.py": Path(runtime_installer.__file__).read_text(),
+        "host_canaries.py": Path(host_canaries.__file__).read_text(),
         **installer_files(),
     }
     manifest = read_yaml("runtime/installer-daemonset.yaml")
