@@ -33,8 +33,12 @@ Paths without a prefix above are relative to `src/straightjacket_companion/`.
 
 The website under `../../docs/` is static documentation, not a platform component
 or new runtime relationship. Documentation migration does not rename deployed
-clusters or change the explorer's reference topology. Existing deployment names
-remain examples; new repository URLs use `akingscote/straightjacket`.
+clusters or change the explorer's reference topology. The lab stack example now
+names its AKS cluster `straightjacket`, independently of the Pulumi stack name
+`dev`; the separate engine name is unchanged. This configuration change does not
+rename existing Azure resources or change diagram relationships. The picker must
+retain actual Azure-discovered names. See [deployment](../../docs/deployment.md)
+for replacement review; repository URLs use `akingscote/straightjacket`.
 
 Both local apps live under `companions/` for discoverability. This grouping does
 not move engine services or core collection/control APIs into either app, share

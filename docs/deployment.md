@@ -83,6 +83,12 @@ sandbox controls and credential injection disabled unless deliberately needed.
 Keep the backend, passphrase and ignored `.local/pki/` safely until teardown.
 Never commit real stack files, state, keys or kubeconfigs.
 
+The example sets `straightjacket:name: straightjacket`, so the AKS cluster is
+named `straightjacket`, without a `-dev` suffix. The Pulumi stack is still `dev`;
+its name does not determine the Azure cluster name. Changing this setting on an
+existing lab can replace the cluster and other named resources; review the
+preview and approve replacements separately rather than treating it as a rename.
+
 ## 3. Preview and deploy
 
 ```sh
