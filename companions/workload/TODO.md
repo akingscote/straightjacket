@@ -20,12 +20,23 @@ Core work and capability gaps are tracked in [ROADMAP.md](../../ROADMAP.md).
 
 ## Dynamic TLS inspection
 
-- [ ] Add policy-bound destination issuance with a protected online signer and
-  offline root, bounded cache, rotation, audit and fail-closed behaviour.
+- [ ] Integrate managed profile HTTPS policies and `sj-inspection-*` references
+  with full-body capture while retaining exact caller/origin checks, additive
+  policy analysis, lease cleanup and credential-injection exclusions. Current
+  capture preflight refuses these policies; Hubble metadata is separate.
+- [ ] Extend managed certificate preparation to independently reviewed workbench
+  and credential-binding paths; preserve their ownership and capture restrictions.
+- [ ] Evaluate first-handshake issuance only with a supported managed Envoy
+  integration. Keep explicit destination authorisation; no custom proxy or
+  implicit recursive-domain grant.
 - [ ] Qualify new authorised names, mismatches, concurrency and rotation without
   granting egress merely because a certificate exists.
+- [ ] Qualify a client/image trust compatibility matrix before reducing existing
+  mount paths. Present one logical CA bundle; surface unsupported trust stores,
+  pinned clients and protocol limitations without an uninspected fallback.
 
-See [current PKI](../../docs/pki-csi.md#dynamic-tls-inspection-roadmap).
+See [managed profile issuance](../../docs/pki-csi.md#managed-profile-inspection)
+and the [remaining roadmap](../../docs/pki-csi.md#dynamic-tls-inspection-roadmap).
 
 ## Navigation and management
 

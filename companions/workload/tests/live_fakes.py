@@ -5,7 +5,7 @@ import json
 import secrets
 import struct
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -156,6 +156,12 @@ class FakeProcesses(Processes):
         self.profile_fail_after: int | None = None
         self.profile_writes = 0
         self.profile_record: dict[str, Any] | None = None
+        self.inspection_configuration: dict[str, Any] | None = None
+        self.inspection_issuer: dict[str, Any] | None = None
+        self.inspection_certificates: list[dict[str, Any]] = []
+        self.inspection_fail_creation = False
+        self.inspection_drift_after_create = False
+        self.profile_events: list[str] = []
         self.profile_record_failure = False
         self.policy_dry_runs = 0
         self.toolbox_dry_runs = 0
@@ -251,7 +257,24 @@ class FakeProcesses(Processes):
         if path == DAEMONSET:
             return copy.deepcopy(self.daemon)
         if path == RECORD_PATH:
-            return self.page([copy.deepcopy(self.profile_record)] if self.profile_record else [])
+            items = [item for item in (self.profile_record, self.inspection_configuration) if item]
+            selector = query.get("fieldSelector", [])
+            if selector:
+                items = [
+                    item
+                    for item in items
+                    if selector == ["metadata.name=" + item["metadata"]["name"]]
+                ]
+            return self.page(copy.deepcopy(items))
+        if (
+            path == "/apis/cert-manager.io/v1/namespaces/straightjacket-system/issuers/"
+            "straightjacket-inspection"
+        ):
+            if self.inspection_issuer is None:
+                raise OperationError("Synthetic inspection issuer not found.", 404)
+            return copy.deepcopy(self.inspection_issuer)
+        if path == "/apis/cert-manager.io/v1/namespaces/straightjacket-system/certificates":
+            return self.page(copy.deepcopy(self.inspection_certificates))
         if self.profile_policies is not None and path in self.profile_policies:
             if self.profile_read_failure and self.profile_read_failure in path:
                 raise OperationError("Synthetic policy inventory permission denied.")
@@ -797,6 +820,24 @@ class FakeProcesses(Processes):
                 }
                 self.sandbox_operations.append(document)
                 return json.dumps(document).encode()
+            if document["kind"] == "Certificate":
+                if "--dry-run=server" in argv:
+                    return json.dumps(document).encode()
+                if self.inspection_fail_creation:
+                    raise OperationError("Synthetic certificate creation failure.", 409)
+                document["metadata"].update(
+                    uid=document["metadata"]["name"] + "-uid", resourceVersion="1", generation=1
+                )
+                document["status"] = {
+                    "conditions": [{"type": "Ready", "status": "True", "observedGeneration": 1}],
+                    "notAfter": (datetime.now(UTC) + timedelta(days=1)).isoformat(),
+                }
+                self.inspection_certificates.append(document)
+                self.profile_events.append("certificate")
+                if self.inspection_drift_after_create and self.profile_policies:
+                    first = next(values[0] for values in self.profile_policies.values() if values)
+                    first["metadata"]["resourceVersion"] = "changed-during-issuance"
+                return json.dumps(document).encode()
             if document["kind"] == "ConfigMap" and document["metadata"]["name"] == RECORD_NAME:
                 if "--dry-run=server" in argv:
                     return json.dumps(document).encode()
@@ -845,6 +886,7 @@ class FakeProcesses(Processes):
                 metadata["resourceVersion"] = str(int(metadata.get("resourceVersion", "0")) + 1)
                 values.append(document)
                 self.profile_writes += 1
+                self.profile_events.append("policy")
                 return json.dumps(document).encode()
             if document["kind"] == "Namespace":
                 name = document["metadata"]["name"]

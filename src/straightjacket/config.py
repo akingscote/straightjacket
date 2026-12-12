@@ -207,6 +207,7 @@ class AddonConfig:
     cilium_version: str = "1.20.4"
     tetragon_version: str = "1.8.0"
     kyverno_version: str = "3.10.0"
+    cert_manager_version: str = "v1.21.3"
 
 
 @dataclass(frozen=True)
@@ -287,8 +288,11 @@ class PkiConfig:
     certificate_revision: int = 1
     rotation_poll_interval: str = "2m"
     additional_domains: list[str] = field(default_factory=list)
+    managed_inspection: bool = False
 
     def __post_init__(self) -> None:
+        if not isinstance(self.managed_inspection, bool):
+            raise ValueError("pki.managed_inspection must be a boolean.")
         _validate_domain_names(self.additional_domains, "pki.additional_domains")
         if (
             isinstance(self.certificate_revision, bool)

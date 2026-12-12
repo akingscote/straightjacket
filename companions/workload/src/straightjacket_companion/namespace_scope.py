@@ -101,7 +101,8 @@ class NamespaceScope:
     def accepts_platform(self, document: dict[str, Any], current: dict[str, Any]) -> bool:
         expected = [self.platform(current)]
         if self.mode == "disabled":
-            expected.append(historical_namespace_scope(current))
+            historical = historical_namespace_scope(current)
+            expected.append(isolate_scoped_egress(historical) if self.scoped_egress else historical)
         expected.extend(historical_admission_types(candidate) for candidate in tuple(expected))
         effective = isolate_scoped_egress(document) if self.scoped_egress else document
         return any(declaration(effective) == declaration(candidate) for candidate in expected)

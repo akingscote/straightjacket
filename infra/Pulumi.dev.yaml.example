@@ -83,6 +83,9 @@ config:
     # Exact inspected-HTTPS/certificate destinations. DNS lists belong to the profile.
     allowed_domains: [akingscote.co.uk]
   straightjacket:pki:
+    # Optional live profile certificate automation; adds cert-manager and a separate
+    # intermediate-signing vault. Envoy still owns all interception.
+    managed_inspection: false
     certificate_revision: 1
     rotation_poll_interval: 2m
     # Certificate SANs only; does not grant DNS/egress to these hosts.

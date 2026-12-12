@@ -19,7 +19,7 @@ trust bundles can be. Preserve the local root through teardown; losing it
 requires coordinated root replacement.
 
 The root lasts five years; proxy leaves last 90 days. ECDSA profiles use digital
-signature, not RSA key-encipherment usage. Deployment issues a **fixed-SAN leaf**
+signature, not RSA key-encipherment usage. The default deployment issues a **fixed-SAN leaf**
 for `workload.allowed_domains` plus exact optional `pki.additional_domains`.
 Certificate names alone do not grant DNS or egress.
 
@@ -105,11 +105,153 @@ service account and SecretProviderClass; do not broaden the original subject.
 Mount the public CA, **never `lab-proxy-tls`**.
 Live directory mounts and subPath snapshots have different reload semantics.
 
+## Managed profile inspection
+
+Opt in with `straightjacket:pki.managed_inspection: true` in the stack's `pki`
+object, then preview and approve deployment. This adds the pinned cert-manager
+controller and a separate intermediate-signing vault. It does not replace
+Cilium-managed Envoy, install a custom proxy, enable payload collection or add
+an inference/provider-specific adapter.
+
+The default fixed-SAN baseline and its existing Key Vault/CSI distribution stay
+available. In managed mode, additional profile HTTPS policies can introduce new
+exact hostnames through the existing reviewed live profile workflow, without
+another Pulumi deployment or manual certificate SAN edits:
+
+1. Save the profile's explicit DNS and HTTPS policy intent. DNS permission alone
+   remains insufficient; HTTPS rules bind exact FQDN, SNI and HTTP authority.
+2. Review the profile. The preview includes deterministic `Certificate` requests
+   and effective TLS Secret references; immutable source policy snapshots remain
+   unchanged. Certificate requests do not add DNS or egress rules.
+3. Apply. Certificates are prepared first. Only after current issuance readiness
+   and renewed profile/policy/workload/cluster checks are policy grants written.
+   Expired reviews, issuer failures and concurrent changes stop the operation.
+4. cert-manager renews leaves independently of the companion. Cilium distributes
+   their platform TLS Secrets to Envoy through SDS. Workload trust mounts remain
+   unchanged when a destination is added.
+
+This is **profile-update issuance**, not first-handshake issuance for unknown
+names. The bundled Cilium Envoy build does not enable the on-demand certificate
+selector. Certificate readiness is not proof that every Envoy has acknowledged
+the new policy/Secret; verify actual HTTPS after changes. No uninspected fallback
+is installed. The generic real-time inspection path remains independent of the
+processing engine and viewers, with its existing explicit-loss telemetry contract.
+
+### Signer and leaf custody
+
+CFSSL uses the original local root to issue a 90-day, path-length-zero
+intermediate. Only that intermediate/private key is imported to a **separate**
+signing vault. Its exact `straightjacket-system:inspection-pki` federation can
+read only `inspection-issuer`. A dedicated system-node CSI consumer synchronizes
+the issuer Secret; the all-node proxy reader has no access to the signing vault.
+cert-manager watches the platform namespace, not arbitrary workload namespaces.
+
+Managed leaves are the approved exception to the static Key Vault/CSI path:
+cert-manager creates 24-hour ECDSA leaves directly in platform-only Kubernetes
+TLS Secrets, rotating keys and renewing eight hours before expiry. Root and leaf
+private values are never Pulumi resource inputs or companion API responses.
+The companion reads Certificate/Issuer metadata and status, never Secret values.
+
+Renew the intermediate through a reviewed certificate-revision deployment well
+before its expiry; the root is not an online controller credential. Profile
+preparation refuses an intermediate with less than two days remaining. Automatic
+leaf renewal is not automatic intermediate/root rotation. Keep enough overlap
+for existing leaf chains and verify served chains after rotation.
+
+Requests are bounded to 100 exact names per certificate and 100 Certificate
+objects in the platform namespace. Failed reviews can leave prepared certificates
+but no new policy grants; partial results name those resources. Certificates are
+not silently deleted when profiles change. Review references before retiring
+unused Certificate objects; the controller owns their generated Secrets.
+
+The initial integration covers reviewed profile policies and infrastructure
+profile extras. Standalone workbench/credential bindings retain their explicit
+certificate prerequisites. Existing full-body-capture compatibility guards are
+unchanged; this feature does not promise arbitrary policy combinations or
+credential-safe payload recording.
+
 ## Dynamic TLS inspection roadmap
 
-On-demand destination issuance is **planned, not implemented**. It needs a
-separately protected online signer, offline root, bounded cache, rotation and
-audit. There is no universal Internet wildcard.
+First-handshake destination issuance is **not implemented**. Managed
+profile-update issuance above covers new explicitly approved hostnames without
+manual certificate work. There is no universal Internet wildcard.
+
+### Wildcards versus forward-proxy issuance
+
+Palo Alto-style outbound inspection uses a trusted signing CA to issue a
+replacement certificate for the destination. It does not depend on one wildcard
+certificate covering the Internet. A wildcard such as `*.example.com` covers
+one subdomain label, not `example.com`, `a.b.example.com` or unrelated domains.
+Straightjacket currently rejects wildcards in both inspected destinations and
+additional certificate names; changing certificate coverage must never widen
+network authorisation implicitly.
+
+Three implementation options have different scopes:
+
+| Option | Benefit | Required change / limitation |
+| --- | --- | --- |
+| Domain-specific wildcard leaf | Fewer leaf renewals for sibling names | Explicit certificate-only wildcard support; exact destination grants remain separate |
+| Policy-driven issuance | Provision a destination certificate before enabling its approved route | Reconcile issuance, Secret delivery and proxy readiness; not handshake-time issuance |
+| On-demand forward proxy | Generate/cache a destination leaf as connections arrive | Protected online intermediate signer, bounded issuance and a compatible interception proxy |
+
+The implemented opt-in is the second option, not an unrestricted wildcard allowlist.
+The operator-facing requirement is: adding an authorised destination to the
+active profile enables automatic inspection for supported HTTPS clients, without
+manual SAN edits, separate certificate configuration, workload commands or Pod
+recreation merely to add that destination. Profiles own the additional native
+policy intent and drive certificate preparation before reviewed network writes.
+DNS visibility/permission alone is not an HTTPS grant: this must be an explicit,
+reviewed destination intent, with the concrete requested hostname checked against
+the profile before signing or connecting.
+The legacy bootstrap `workload.allowed_domains` and optional certificate-only
+additional names remain separate for backwards compatibility.
+
+Keep the root signing key offline/local and use a separately protected
+intermediate for online issuance. Keep Cilium-managed Envoy as the data plane;
+do not introduce a custom proxy. SDS distributes pre-issued Secrets and is not
+a certificate issuer. Any future first-handshake implementation must verify
+support in the actual pinned Envoy build rather than assuming upstream extensions
+are included.
+
+The design must authorise the caller and exact destination before issuance,
+validate the real upstream certificate/name, bind the SNI and HTTP authority to
+the authorised origin, and refuse mismatches. Bound cache size, certificate
+lifetime, concurrent issuance and handshake time; report signer failures without
+falling back to uninspected egress. Preserve workload identity in telemetry if
+traffic moves through a shared proxy. Pinning, client certificates and unsupported
+TLS protocols still need explicit compatibility decisions.
+
+### Existing trust mounts still apply
+
+Workloads already receive the public lab CA in the combined trust bundle, not
+the proxy leaf or a signing key. Dynamic leaves issued through an intermediate
+can chain to that same root; the proxy must serve the intermediate chain. New
+destination leaves then require no workload trust changes or Pod restarts.
+
+Present this as one logical public trust bundle. The current multiple file mounts
+are compatibility paths, not per-destination certificates. Do not remove paths
+merely to simplify the implementation: first qualify supported client/image
+combinations and their actual trust lookups. Simplify operator configuration,
+while keeping automatic injection and reporting incompatible clients explicitly.
+
+Mounting a complete bundle at a client's actual trust-file path replaces the
+need for an image-specific CA-install command for that compatible client.
+The platform prepares this bundle outside workload containers; do not add
+`update-ca-certificates`, `update-ca-trust`, init-container installation scripts
+or exec-based trust updates to workloads. These commands normally generate
+bundle files and/or hashed certificate directories; the existing mount contract
+provides the bundle, not every distribution's generated directory or hooks.
+Placing a CA at an arbitrary path does not make it trusted. Custom trust stores
+and pinning remain outside this automatic contract. For a client that supports
+an explicit CA-file setting, prefer reviewed declarative configuration pointing
+at the mounted bundle, without overwriting an application's intentional trust
+configuration. Such client-specific support is not automatically injected today.
+Root/bundle replacement still follows the existing reviewed recreation procedure
+for subPath snapshots.
+
+Primary references: [Palo Alto SSL Forward Proxy](https://docs.paloaltonetworks.com/network-security/decryption/administration/decryption-overview/ssl-forward-proxy),
+[Cilium TLS inspection](https://docs.cilium.io/en/stable/security/tls-visibility/),
+and [RFC 9525 wildcard matching](https://www.rfc-editor.org/rfc/rfc9525.html#section-6.3).
 
 Keep exact caller/origin authorisation, SNI/authority checks and verified upstream
 TLS. A new certificate must not create a network grant.

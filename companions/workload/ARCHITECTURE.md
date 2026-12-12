@@ -56,8 +56,15 @@ their credentials, or change any runtime relationship in the explorer.
   Ethernet viewer. Startup capture/strict zero-loss delivery remain planned.
 - Pause is indefinite. Manual clients cannot release other actors' holds.
   Snapshots are runtime/memory evidence, not disk exports or a restore feature.
-- TLS inspection uses a fixed-SAN leaf, not online destination signing.
+- TLS inspection defaults to a fixed-SAN leaf. Optional cert-manager prepares
+  short-lived leaves for reviewed profile HTTPS policies and renews them without
+  a companion process; Cilium-managed Envoy remains the data plane.
   Public trust mounts do not grant egress or imply universal client support.
+  The [managed inspection view](../../docs/pki-csi.md#managed-profile-inspection)
+  shows separate intermediate Key Vault/CSI custody, platform-only leaf Secrets,
+  SDS delivery and certificate-before-policy preparation. It is opt-in source
+  architecture, not a claim about the selected cluster. First-handshake signing
+  remains unimplemented; do not substitute a custom proxy or AI-specific gateway.
 - Transparent credential injection and the legacy explicit gateway are distinct.
   Neither accepts Secret values from the companion. Full HTTP observation is
   not automatically compatible with injection.

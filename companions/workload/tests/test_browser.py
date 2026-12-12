@@ -896,6 +896,36 @@ def test_architecture_component_views_and_mobile_layout(page: Page, workspace: s
     expect(page.locator("#architecture-detail")).to_be_hidden()
 
 
+@pytest.mark.parametrize("width", [1440, 390])
+def test_architecture_managed_inspection_keeps_signer_and_workload_trust_separate(
+    page: Page, workspace: str, width: int
+) -> None:
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(workspace + "/#architecture/inspection/inspection-controller")
+    expect(page.locator("#architecture-heading")).to_have_text(
+        "Optional managed inspection certificates"
+    )
+    expect(page.locator("#architecture-detail")).to_contain_text("not a custom proxy")
+    expect(page.locator("#architecture-detail")).to_contain_text("independently of the companion")
+    expect(page.locator("#architecture-detail")).to_contain_text(
+        "Full-body capture currently rejects managed-profile HTTPS policies"
+    )
+    expect(page.locator(".architecture-svg")).to_contain_text(
+        "Hubble HTTP metadata remains available"
+    )
+    expect(page.get_by_role("link", name="Managed TLS", exact=True)).to_have_attribute(
+        "aria-current", "page"
+    )
+    trust = page.locator(".architecture-svg").get_by_role("button", name="Public workload trust")
+    trust.focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#architecture-detail")).to_contain_text("No update-ca-certificates")
+    expect(page.locator("#architecture-detail-heading")).to_be_in_viewport()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    page.locator(".architecture-svg").get_by_role("button", name="Inspection signing vault").click()
+    expect(page.locator("#architecture-detail")).to_contain_text("isolate signing authority")
+
+
 def test_architecture_platform_retains_colour_and_nested_detail(page: Page, workspace: str) -> None:
     page.goto(workspace + "/#architecture")
     diagram = page.locator(".architecture-svg")
@@ -1254,7 +1284,7 @@ def test_architecture_tooltip_and_inspector_are_visible_at_the_diagram(
     inspector = page.get_by_role("dialog", name="Cilium Envoy", exact=True)
     expect(inspector).to_be_visible()
     expect(page.locator("#architecture-detail-heading")).to_be_in_viewport()
-    expect(inspector).to_contain_text("not a sidecar inside every workload Pod")
+    expect(inspector).to_contain_text("not a custom implementation or workload sidecar")
     expect(inspector).to_contain_text("Connections in this view")
     expect(tooltip).to_be_hidden()
     inspector.get_by_role("link", name="Cilium endpoint enforcement", exact=True).click()

@@ -14,6 +14,7 @@ interfaces. The lab enforces policy below them.
 | Envoy | Inspected HTTPS/HTTP on reviewed routes; optional credential injection |
 | Kyverno + native admission | Runtime, scheduling, restricted execution and public trust mounts |
 | Key Vault + Secrets Store CSI | Proxy certificate distribution; signing root stays local |
+| Optional cert-manager | Profile-driven short-lived leaf issuance/renewal; separate intermediate custody, existing Envoy data path |
 | Tetragon | Node/host observations, not guest application syscall inspection |
 
 System namespaces are an explicit platform-owned list. Every other namespace,

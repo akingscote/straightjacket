@@ -224,11 +224,56 @@ const components = {
     name: "Local CFSSL",
     kind: "Operator machine",
     summary:
-      "Signs fixed-SAN proxy certificates during deployment; the root key stays local.",
+      "Keeps the signing root local; issues static leaves or an optional online intermediate.",
     detail:
-      "CFSSL signs a leaf for explicitly configured hostnames during deployment, not on demand per connection. Only the public lab root and proxy leaf/private-key material are imported into Key Vault. No root signing key enters Key Vault, Pulumi inputs/outputs, the companion or node trust stores. Public upstream roots come separately from locked certifi. Dynamic per-destination issuance is roadmap work, not an installed signer or universal wildcard.",
+      "The default path signs a fixed-SAN leaf during deployment. Optional managed inspection signs a path-length-zero intermediate into a separate signing vault; cert-manager then issues short-lived leaves for reviewed profile destinations. The root signing key never enters Key Vault, Pulumi inputs/outputs, the companion or node trust stores. Public upstream roots come separately from locked certifi. This is profile-update issuance, not first-handshake signing or a universal wildcard.",
     drill: "trust",
-    links: [["PKI reference", "#product/cfssl"]],
+    links: [
+      ["PKI reference", "#product/cfssl"],
+      ["Managed inspection", "#architecture/inspection"],
+    ],
+  },
+  "inspection-vault": {
+    name: "Inspection signing vault",
+    kind: "Optional / separate Key Vault",
+    optional: true,
+    summary: "Stores only the online intermediate, never the offline root key.",
+    detail:
+      "A separate vault and exact inspection-pki federation isolate signing authority from the existing proxy reader and workload public-trust identity. Its dedicated CSI consumer runs on system nodes only. This public-endpoint lab vault is not a Private Endpoint deployment.",
+    links: [["Certificate trust", "#capability/tls"]],
+  },
+  "inspection-cache": {
+    name: "Issuer CSI consumer",
+    kind: "Optional / system-node Deployment",
+    optional: true,
+    summary:
+      "Mounts the intermediate and synchronizes the platform-only issuer Secret.",
+    detail:
+      "A dedicated service account can read only the inspection-issuer secret in the separate signing vault. Unlike the proxy certificate-cache DaemonSet, this consumer is restricted to system nodes. Workload Pods receive no signing material.",
+    links: [["Managed inspection", "#architecture/inspection"]],
+  },
+  "inspection-controller": {
+    name: "cert-manager / CA Issuer",
+    kind: "Optional / managed certificate controller",
+    optional: true,
+    summary:
+      "Issues and renews 24-hour exact-hostname leaves in platform Secrets.",
+    detail:
+      "Enabled by pki.managed_inspection. The namespace-scoped controller signs through the protected intermediate; it is not a custom proxy. Leaves go directly to Kubernetes TLS Secrets and Envoy SDS, not back through Key Vault/CSI. Renewal runs independently of the companion. Intermediate renewal remains a reviewed offline-root operation; no first-handshake issuance is claimed. Full-body capture currently rejects managed-profile HTTPS policies; Hubble HTTP metadata remains available.",
+    links: [
+      ["Profiles", "#profiles"],
+      ["TLS inspection", "#capability/tls"],
+    ],
+  },
+  "inspection-review": {
+    name: "Reviewed profile update",
+    kind: "Optional / operator control path",
+    optional: true,
+    summary:
+      "Prepares certificates before applying approved HTTPS policy grants.",
+    detail:
+      "The shared compiler derives certificate requests from exact HTTPS rules without granting DNS or egress. The profile review shows certificate preparation, waits for current readiness, then rechecks policy, Pod, namespace and cluster identities before native writes. Failure or expiry leaves grants unapplied and reports any certificates already created. No Secret values are read and no workload commands run. Collection remains independent and keeps its existing explicit-loss contract.",
+    links: [["Profiles", "#profiles"]],
   },
   vault: {
     name: "Azure Key Vault",
@@ -446,10 +491,11 @@ const components = {
     kind: "Host-side L7 proxy",
     summary: "Inspects selected HTTP/TLS flows and verifies upstream TLS.",
     detail:
-      "Envoy is a separate node agent, not a sidecar inside every workload Pod. Cilium redirects only selected L7 flows. TLS termination uses a deployment-time fixed-SAN leaf synchronized through CSI, not an on-demand CA signer; upstream verification uses a separate public CA bundle. Generic transparent credentials use native headerMatches REPLACE with platform Secret references delivered through SDS, preserving the original HTTPS URL. The companion and sj CLI share the same core-reviewed binding path. Exact caller/origin scope, safe Hubble redaction and conflicting-policy checks are required; full-body capture is incompatible. Additional certificate SANs do not grant shared egress. The optional explicit Envoy Gateway remains a separate legacy mode. Source support is not proof of live provider authorization.",
+      "Envoy remains the Cilium-managed node proxy, not a custom implementation or workload sidecar. The default path uses a fixed-SAN leaf synchronized through CSI. Optional managed profile inspection uses cert-manager leaves delivered through SDS after certificate preparation; neither mode signs on the first handshake. Both verify upstream TLS against a separate public CA bundle. Generic transparent credentials use native headerMatches REPLACE with platform Secret references, preserving original URLs. Exact caller/origin scope, safe Hubble redaction and conflicting-policy checks remain required; full-body capture is incompatible with injection. Managed profile certificates do not silently change the separate credential-binding workflow or capture compatibility rules. Certificates never grant shared egress. The optional explicit Envoy Gateway is a separate legacy mode; source support is not proof of live authorization.",
     links: [
       ["TLS inspection", "#capability/tls"],
       ["Envoy reference", "#product/envoy"],
+      ["Managed certificates", "#architecture/inspection"],
       [
         "Credential injection gateway",
         "#architecture/network/credential-gateway",
@@ -566,7 +612,7 @@ const components = {
     summary:
       "lab-proxy-tls holds private proxy material; lab-origin-trust holds public upstream roots.",
     detail:
-      "lab-root-ca contains only the public ca.crt. Cilium synchronizes TLS material to Envoy; it does not fetch directly from Key Vault. lab-origin-trust comes from locked certifi, not the lab signing key. The companion never reads the Secret values for this diagram.",
+      "lab-root-ca contains only the public ca.crt. Optional sj-inspection-* leaves are generated by cert-manager directly into platform Secrets; the existing lab-proxy-tls still uses Key Vault/CSI. Cilium delivers both through SDS and never fetches directly from Key Vault. lab-origin-trust comes from locked certifi. The companion never reads private Secret values.",
     links: [["TLS inspection", "#capability/tls"]],
   },
   trust: {
@@ -575,7 +621,7 @@ const components = {
     summary:
       "Kyverno distributes public roots and injects standard-path trust mounts for new Pods.",
     detail:
-      "Public Mozilla roots plus the public lab CA are mounted read-only at six conventional Linux CA-file paths. Node OS trust is unchanged. Existing Pods and CA replacement need reviewed recreation/refresh; no silent restart occurs. Custom stores/pinning and ephemeral debug containers need explicit integration.",
+      "One logical bundle of public roots plus the lab CA is mounted read-only at six conventional Linux CA-file compatibility paths. No update-ca-certificates command runs in workloads. New managed destination leaves chain to the existing root and need no per-destination Pod restart. Root replacement still needs reviewed recreation because subPath mounts are snapshots. Node OS trust is unchanged; custom stores, pinning and ephemeral containers need explicit support.",
     links: [["TLS inspection & trust", "#capability/tls"]],
   },
   datapath: {
@@ -667,6 +713,10 @@ const appearance = {
   "operator-api": ["future"],
   otel: ["future"],
   pki: ["trust", "cloudflare.svg"],
+  "inspection-vault": ["trust", "keyvault.svg"],
+  "inspection-cache": ["trust"],
+  "inspection-controller": ["system"],
+  "inspection-review": ["external", "straightjacket.svg"],
   vault: ["trust", "keyvault.svg"],
   blob: ["external"],
   cloud: ["system", "sentinel.svg"],
@@ -1931,7 +1981,7 @@ const views = {
     title: "3 / Components",
     subtitle: "Admission, identity & trust distribution",
     description:
-      "Fixed-SAN leaf signing stays local at deployment. Proxy private material and public application trust follow different paths; on-demand issuance is planned.",
+      "Default fixed-SAN distribution. Private proxy material and public workload trust stay separate; the optional managed-inspection view shows live profile certificate preparation.",
     width: 1100,
     height: 800,
     boxes: [
@@ -1976,6 +2026,77 @@ const views = {
         ],
       ],
       ["trust", "app", "new-Pod file mounts", "control"],
+    ],
+  },
+  inspection: {
+    title: "3 / Components",
+    subtitle: "Optional managed inspection certificates",
+    description:
+      "Live profile preparation with cert-manager and the existing Cilium Envoy. Not a custom proxy, first-handshake signer, deployment inventory or lossless-capture guarantee.",
+    width: 1100,
+    height: 880,
+    boxes: [
+      [20, 240, 310, 420, "Workload public trust only", "workload"],
+      [
+        380,
+        240,
+        700,
+        420,
+        "Optional platform signing / managed Envoy",
+        "system",
+      ],
+    ],
+    nodes: [
+      ["pki", 45, 55, 270],
+      ["inspection-vault", 415, 55, 270],
+      ["inspection-review", 785, 55, 270],
+      ["trust", 45, 285, 270],
+      ["inspection-cache", 415, 285, 270],
+      ["inspection-controller", 785, 285, 270],
+      ["app", 45, 495, 270],
+      ["envoy", 415, 495, 270],
+      ["secrets", 785, 495, 270],
+      ["origin", 415, 730, 270],
+    ],
+    edges: [
+      ["pki", "inspection-vault", "intermediate only", "control"],
+      ["pki", "trust", "public root + public roots", "control"],
+      [
+        "inspection-vault",
+        "inspection-cache",
+        "dedicated CSI identity",
+        "control",
+      ],
+      ["inspection-cache", "inspection-controller", "issuer Secret", "control"],
+      [
+        "inspection-review",
+        "inspection-controller",
+        "reviewed Certificate requests",
+        "control",
+      ],
+      [
+        "inspection-controller",
+        "secrets",
+        "short-lived leaves / renewal",
+        "control",
+      ],
+      ["secrets", "envoy", "Cilium SDS", "control"],
+      ["trust", "app", "automatic read-only bundle", "control"],
+      ["app", "envoy", "approved HTTPS only", "data"],
+      ["envoy", "origin", "verified upstream TLS", "data"],
+    ],
+    annotations: [
+      [
+        40,
+        690,
+        [
+          "Certificate readiness precedes policy writes.",
+          "A certificate is not an egress grant.",
+          "Managed-profile body capture is not supported.",
+          "Hubble HTTP metadata remains available.",
+        ],
+        "trust",
+      ],
     ],
   },
 };
@@ -2240,6 +2361,7 @@ export function createArchitecture({ certificateResources, getContext }) {
         ["runtime", "Runtime & telemetry"],
         ["network", "Networking"],
         ["trust", "Admission & PKI"],
+        ["inspection", "Managed TLS"],
         ["correlation", "Data Processing"],
       ]) {
         const link = anchor(label, `#architecture/${id}`);
@@ -2419,7 +2541,9 @@ export function createArchitecture({ certificateResources, getContext }) {
     }
     function deferHideTooltip() {
       clearTimeout(tooltipTimer);
-      tooltipTimer = setTimeout(hideTooltip, 150);
+      tooltipTimer = setTimeout(() => {
+        if (document.activeElement !== tooltipTarget) hideTooltip();
+      }, 150);
     }
     function showTooltip(id, group, event) {
       if (event) pointerPosition = { x: event.clientX, y: event.clientY };
@@ -2469,7 +2593,7 @@ export function createArchitecture({ certificateResources, getContext }) {
     tooltip.addEventListener("pointermove", (event) => {
       pointerPosition = { x: event.clientX, y: event.clientY };
     });
-    tooltip.addEventListener("pointerleave", hideTooltip);
+    tooltip.addEventListener("pointerleave", deferHideTooltip);
     function bindTarget(group, id) {
       for (const [name, value] of Object.entries({
         tabindex: "0",

@@ -16,9 +16,11 @@ from fastapi import HTTPException
 from straightjacket_profiles import APIS, EDITABLE, NativePolicies, declaration
 from straightjacket_profiles.analysis import compile_dns_policy
 from straightjacket_profiles.egress import isolate_scoped_egress
+from straightjacket_profiles.inspection import compile_policy
 from straightjacket_profiles.namespaces import SYSTEM_NAMESPACES, validation_policy
 from straightjacket_profiles.policies import ANNOTATIONS, stamp, validate_bindings
 
+from straightjacket_companion.inspection import InspectionCertificates
 from straightjacket_companion.live import Connection, Live
 from straightjacket_companion.models import documents, identity
 from straightjacket_companion.namespace_scope import NamespaceScope, NamespaceScopeReader
@@ -57,6 +59,7 @@ class ProfileLoader(NativePolicies):
         super().__init__(frozenset(SYSTEM_NAMESPACES), observations=profiles.observations)
         self.live, self.profiles = live, profiles
         self.workbench = PolicyWorkbench(live, system)
+        self.inspection = InspectionCertificates(live, self.workbench)
         self.scope_reader = NamespaceScopeReader(live)
         self.platform_documents = {
             key: documents(text)[0] for key, text in profiles.platform.items()
@@ -110,7 +113,7 @@ class ProfileLoader(NativePolicies):
             raise OperationError(str(error), 409) from error
 
     def desired(
-        self, profile: dict[str, Any], scope: NamespaceScope | None = None
+        self, profile: dict[str, Any], scope: NamespaceScope | None = None, *, managed: bool = False
     ) -> dict[str, dict[str, Any]]:
         native = profile_documents(profile["policies"])
         result = {
@@ -133,6 +136,11 @@ class ProfileLoader(NativePolicies):
             )
             for binding in bindings:
                 result[binding["key"]] = stamp(result[binding["key"]], binding)
+        if managed:
+            result = {
+                key: compile_policy(document)[0] if key not in self.profiles.platform else document
+                for key, document in result.items()
+            }
         return result
 
     async def record(self, connection: Connection) -> dict[str, Any] | None:
@@ -248,9 +256,11 @@ class ProfileLoader(NativePolicies):
         inventory: dict[str, dict[str, Any]],
         failures: dict[str, str],
         scope: NamespaceScope | None = None,
+        *,
+        managed: bool = False,
     ) -> list[dict[str, Any]]:
         rows = []
-        for key, doc in self.desired(profile, scope).items():
+        for key, doc in self.desired(profile, scope, managed=managed).items():
             actual = inventory.get(key)
             state = (
                 "missing"
@@ -283,6 +293,11 @@ class ProfileLoader(NativePolicies):
         profile = self.profiles.get(identifier)
         inventory, failures = await self.inventory(connection)
         scope = self.observed_scope(inventory, failures)
+        managed = False
+        try:
+            managed = await self.inspection.configuration(connection) is not None
+        except OperationError as error:
+            failures["inspection"] = error.detail
         if scope is not None:
             try:
                 for document in profile_documents(profile["policies"]):
@@ -293,7 +308,7 @@ class ProfileLoader(NativePolicies):
             "profile": identifier,
             "revision": profile["revision"],
             "cluster_uid": connection.cluster_uid,
-            "policies": self.states(profile, inventory, failures, scope),
+            "policies": self.states(profile, inventory, failures, scope, managed=managed),
             "checked_at": self.profiles.store.now(),
             "enforcement_verified": False,
             "errors": failures,
@@ -302,6 +317,11 @@ class ProfileLoader(NativePolicies):
     async def active(self, connection: Connection) -> dict[str, Any]:
         inventory, failures = await self.inventory(connection)
         scope = self.observed_scope(inventory, failures)
+        managed = False
+        try:
+            managed = await self.inspection.configuration(connection) is not None
+        except OperationError as error:
+            failures["inspection"] = error.detail
         applied = self.profiles.applied(connection.profile)
         if applied and applied["cluster_uid"] != connection.cluster_uid:
             applied = None
@@ -350,7 +370,7 @@ class ProfileLoader(NativePolicies):
                         failures["profile scope"] = error.detail
                         continue
                 keys = {policy_key(documents(text)[0]) for text in profile["policies"]}
-                rows = self.states(profile, inventory, failures, scope)
+                rows = self.states(profile, inventory, failures, scope, managed=managed)
                 if rows and owned <= keys and all(row["state"] == "implemented" for row in rows):
                     failures.pop("profile scope", None)
                     active = {key: profile[key] for key in ("id", "name", "baseline", "revision")}
@@ -523,7 +543,8 @@ class ProfileLoader(NativePolicies):
         }
         for key, document in bundled.items():
             scope.check_policy(document, self.platform_documents.get(key))
-        desired = self.desired(profile, scope)
+        inspection = await self.inspection.configuration(connection)
+        desired = self.desired(profile, scope, managed=inspection is not None)
         blockers = [
             kind + ": inventory unavailable: " + message for kind, message in failures.items()
         ]
@@ -602,6 +623,17 @@ class ProfileLoader(NativePolicies):
                     actions.append({"key": key, "action": "verify", "platform": True})
                 continue
             self.validate(document, scope=scope)
+            if inspection is None and any(
+                entry.get("terminatingTLS", {})
+                .get("secret", {})
+                .get("name", "")
+                .startswith("sj-inspection-")
+                for rule in document.get("spec", {}).get("egress", [])
+                for entry in rule.get("toPorts", [])
+            ):
+                blockers.append(
+                    key + ": deploy managed inspection before using managed certificates."
+                )
             missing = self.namespaces_for(document) - {item[0] for item in guards["namespaces"]}
             if missing:
                 raise OperationError(
@@ -661,6 +693,19 @@ class ProfileLoader(NativePolicies):
                 self.validate(candidate, scope=scope, removal=True)
                 await self.delete(connection, old, True)
                 actions.append({"key": key, "action": "delete", "document": old, "previous": old})
+        certificate_plan = (
+            await self.inspection.plan(
+                connection,
+                inspection,
+                [
+                    document
+                    for key, document in desired.items()
+                    if key not in self.profiles.platform
+                ],
+            )
+            if inspection is not None
+            else None
+        )
         record = self.marker(profile, previous_record)
         record_action = (
             "unchanged"
@@ -691,6 +736,7 @@ class ProfileLoader(NativePolicies):
             "record_action": record_action,
             "record_stamp": self.stamp(previous_record),
             "versions": {key: self.stamp(value) for key, value in inventory.items()},
+            "inspection": certificate_plan,
         }
         return {
             "id": token,
@@ -700,7 +746,15 @@ class ProfileLoader(NativePolicies):
             "expires_seconds": 120,
             "ready": not blockers,
             "blockers": blockers,
-            "actions": [{"key": item["key"], "action": item["action"]} for item in actions]
+            "actions": [
+                {
+                    "key": "Certificate/straightjacket-system/"
+                    + item["document"]["metadata"]["name"],
+                    "action": "prepare" if item["stamp"] is None else "verify",
+                }
+                for item in (certificate_plan["actions"] if certificate_plan is not None else [])
+            ]
+            + [{"key": item["key"], "action": item["action"]} for item in actions]
             + [
                 {
                     "key": f"ConfigMap/{RECORD_NAMESPACE}/{RECORD_NAME}",
@@ -708,7 +762,14 @@ class ProfileLoader(NativePolicies):
                 }
             ],
             "yaml": yaml.safe_dump_all(
-                [item["document"] for item in actions if "document" in item] + [record],
+                [
+                    item["document"]
+                    for item in (
+                        certificate_plan["actions"] if certificate_plan is not None else []
+                    )
+                ]
+                + [item["document"] for item in actions if "document" in item]
+                + [record],
                 sort_keys=False,
             ),
             "previous_yaml": yaml.safe_dump_all(
@@ -716,7 +777,15 @@ class ProfileLoader(NativePolicies):
                 + ([previous_record] if previous_record else []),
                 sort_keys=False,
             ),
-            "warning": "Reconciles profile-owned workload policies, the bundled observe-only "
+            "warning": (
+                "Managed inspection prepares reviewed exact-hostname certificates "
+                "before policy writes. "
+                "Certificates can remain after a failed/expired review, but do not grant egress. "
+                "Private certificate values are never read. "
+                if certificate_plan is not None
+                else "TLS certificates/trust must already be prepared. "
+            )
+            + "Reconciles profile-owned workload policies, the bundled observe-only "
             "node policy when selected, and the fixed platform "
             "DNS-match fragment. DNS Off permits DNS lookups, not arbitrary HTTPS, "
             "change certificates or bypass TLS inspection. All other platform safeguards retain "
@@ -726,7 +795,7 @@ class ProfileLoader(NativePolicies):
             "Unrelated resources are preserved. The profile version is recorded only after "
             "native policy verification. Network/admission changes can "
             "interrupt traffic or reject workloads. No Pods or nodes are restarted. "
-            "TLS certificates/trust must already be prepared. Local sizing, telemetry and "
+            "Local sizing, telemetry and "
             "other configuration drafts are not policy manifests and are not deployed.",
         }
 
@@ -781,7 +850,36 @@ class ProfileLoader(NativePolicies):
             "profile": profile["id"],
             "revision": profile["revision"],
             "recorded": False,
+            "certificates_created": [],
         }
+        if plan["inspection"] is not None:
+            try:
+                await self.inspection.prepare(
+                    job, connection, plan["inspection"], plan["created"] + 120
+                )
+                current, failures = await self.inventory(connection)
+                scope = self.scope_reader.from_inventory(current)
+                if (
+                    time.monotonic() >= plan["created"] + 120
+                    or failures
+                    or self.profiles.get(profile["id"])["digest"] != profile["digest"]
+                    or self.stamp(await self.record(connection)) != plan["record_stamp"]
+                    or {key: self.stamp(value) for key, value in current.items()}
+                    != plan["versions"]
+                    or await self.guards(connection, scope) != plan["guards"]
+                ):
+                    raise OperationError(
+                        "Profile review expired or inputs changed "
+                        "while certificates were prepared.",
+                        409,
+                    )
+            except OperationError as error:
+                raise OperationError(
+                    "Certificate preparation stopped after "
+                    f"{len(job.result['certificates_created'])} "
+                    f"certificate creates. No policy grants were applied. {error.detail}",
+                    409,
+                ) from error
         for item in sorted(plan["actions"], key=lambda item: item["action"] == "delete"):
             action = item["action"]
             if action in ("verify", "unchanged"):
@@ -819,7 +917,7 @@ class ProfileLoader(NativePolicies):
                 "writes remain; no rollback was attempted. " + error.detail,
                 409,
             ) from error
-        desired = self.desired(profile, verified_scope)
+        desired = self.desired(profile, verified_scope, managed=plan["inspection"] is not None)
         if (
             failures
             or verified_scope.fingerprint != plan["namespace_scope"]
