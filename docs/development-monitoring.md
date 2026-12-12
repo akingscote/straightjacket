@@ -36,7 +36,10 @@ unresolved TLS conditions are visible findings, not an implicit policy change.
 | Tetragon node/host events | `sj-profile-node-observation` adds file-open metadata under selected host paths and TCP connection metadata; base exec/exit export remains separate | Tetragon node agents and downstream log adapters |
 | Application logs | No extra policy required | Kubernetes container stdout/stderr adapters |
 
-Tetragon's new policy observes **host-kernel** events on lab nodes, including
+The platform's [host canary policy](host-canaries.md) is not part of this
+profile and does not change its immutable digest.
+
+The profile's Tetragon policy observes **host-kernel** events on lab nodes, including
 runtime processes. It cannot see the application's guest syscalls inside gVisor.
 It reads metadata, not file contents. Its canonical probes use `Post` only:
 no signals, return-value overrides, enforcement notifications or external actions.

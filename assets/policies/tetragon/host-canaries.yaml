@@ -1,0 +1,28 @@
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: sj-host-canaries-v1
+spec:
+  nodeSelector:
+    matchLabels:
+      agentpool: workloads
+      kubernetes.io/os: linux
+      kubernetes.io/arch: amd64
+  options:
+    - name: policy-mode
+      value: monitor
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: host_canary_access
+      args:
+        - index: 0
+          type: file
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Equal
+              # Filled from the same fixed inventory the installer reconciles.
+              values: []
+          matchActions:
+            - action: Post

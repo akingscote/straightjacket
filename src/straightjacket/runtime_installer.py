@@ -20,6 +20,8 @@ from pathlib import Path
 
 from straightjacket_telemetry.agent import Agent
 
+from straightjacket.host_canaries import inspect_files
+
 READY_LABEL = "straightjacket.dev.node-restriction.kubernetes.io/gvisor-ready"
 INSTALL_ROOT = "/opt/straightjacket/gvisor"
 IMPORT_PATH = "/etc/containerd/straightjacket-gvisor.toml"
@@ -318,13 +320,33 @@ def main() -> None:
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     try:
-        if node_request(node)["metadata"]["labels"].get("agentpool") != "workloads":
+        metadata = node_request(node)["metadata"]
+        if metadata["labels"].get("agentpool") != "workloads":
             raise ValueError("Refusing to modify a non-workload node.")
         node_request(node, {READY_LABEL: None})
         with (host / "run/straightjacket-gvisor-installer.lock").open("w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
+            last_canary_problems: list[str] | None = None
             while not stopping:
                 reconcile(host, release, digest)
+                problems = inspect_files(host, create=True)
+                if problems != last_canary_problems:
+                    logging.log(
+                        logging.ERROR if problems else logging.INFO,
+                        "Host canary files: %s",
+                        json.dumps(
+                            {
+                                "node": node,
+                                "node_uid": metadata["uid"],
+                                "boot_id": Path("/proc/sys/kernel/random/boot_id")
+                                .read_text()
+                                .strip(),
+                                "state": "incomplete" if problems else "present",
+                                "problems": problems,
+                            }
+                        ),
+                    )
+                    last_canary_problems = problems
                 node_request(node, {READY_LABEL: "true"})
                 READY_FILE.touch()
                 logging.info("gVisor %s verified on workload node %s", release, node)

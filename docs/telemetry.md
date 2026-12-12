@@ -13,7 +13,7 @@ consumers; collection is not owned by a browser tab.
 | Inspected HTTP | HTTP on the reviewed decrypted Envoy path | Not arbitrary TLS protocols or provider-internal activity |
 | Sandbox packets | Raw packets at the reported network-namespace hook | Not guest-internal loopback or decrypted TLS |
 | Node PCAP | Explicit workload-node capture, including host traffic | Broader sensitive scope; not the sandbox Ethernet stream |
-| Tetragon | Node/host events | Does not see guest syscalls as ordinary host application syscalls |
+| Tetragon | Node/host events, including [baseline canary opens](host-canaries.md) | A canary hit is not proof of escape; host probes do not see ordinary guest syscalls |
 | Application logs | Selected container stdout/stderr | Not native runtime diagnostics |
 | Kubernetes / Azure | Events, metrics and configured collection routes | Configuration does not prove ingestion |
 

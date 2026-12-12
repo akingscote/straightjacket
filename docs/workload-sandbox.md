@@ -64,6 +64,8 @@ paths. It does not modify node trust stores or support every custom/pinned clien
 [PKI and rotation](pki-csi.md).
 
 Host Tetragon is not guest syscall capture; Hubble flows are not packets.
+The installer also reconciles [host canaries](host-canaries.md); file coverage
+and the node's loaded Tetragon policy are independent of gVisor readiness.
 Native SecCheck is observational, not syscall allow/deny enforcement.
 [Telemetry boundaries](telemetry.md).
 The optional [sandbox controller](sandbox-controller.md) handles fixed lifecycle

@@ -17,6 +17,7 @@ from straightjacket.config import (
     PkiConfig,
     Settings,
 )
+from straightjacket.host_canaries import CANARIES
 from straightjacket.lab import Lab
 from straightjacket.namespaces import workload_endpoint_selector
 
@@ -147,16 +148,29 @@ def test_default_lab_preserves_networking_without_cloud_ingestion(
             resource.typ.endswith(":TracingPolicyNamespaced")
             for resource in mocks.resources.values()
         )
-        observation = [
-            resource
+        observation = {
+            resource.inputs["metadata"]["name"]: resource.inputs["spec"]
             for resource in mocks.resources.values()
             if resource.typ.endswith(":TracingPolicy")
+        }
+        assert observation.keys() == {"sj-profile-node-observation", "sj-host-canaries-v1"}
+        canaries = observation["sj-host-canaries-v1"]
+        assert canaries["nodeSelector"]["matchLabels"] == installer["nodeSelector"]
+        assert canaries["options"] == [{"name": "policy-mode", "value": "monitor"}]
+        (hook,) = canaries["kprobes"]
+        assert hook["call"] == "security_file_open" and hook["message"] == "host_canary_access"
+        assert hook["selectors"] == [
+            {
+                "matchArgs": [{"index": 0, "operator": "Equal", "values": list(CANARIES)}],
+                "matchActions": [{"action": "Post"}],
+            }
         ]
-        assert len(observation) == 1
-        assert observation[0].inputs["metadata"]["name"] == "sj-profile-node-observation"
+        assert any(
+            urn.endswith("::addons-tetragon") for urn in mocks.dependencies["addons-host-canaries"]
+        )
         assert all(
             action == {"action": "Post"}
-            for probe in observation[0].inputs["spec"]["kprobes"]
+            for probe in observation["sj-profile-node-observation"]["kprobes"]
             for selector in probe["selectors"]
             for action in selector["matchActions"]
         )
@@ -174,6 +188,7 @@ def test_default_lab_preserves_networking_without_cloud_ingestion(
         ),
         lab.profile.record.id,
         lab.sandbox.installer.id,
+        lab.addons.canary_policy.id,
     ).apply(check)
 
 

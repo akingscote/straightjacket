@@ -1322,7 +1322,9 @@ class Live:
                     raise OperationError(
                         "More than ten log producers match. Narrow the source.", 413
                     )
-                task = asyncio.create_task(self._follow_log(stream, namespace, name, container))
+                task = asyncio.create_task(
+                    self._follow_log(stream, namespace, name, container, uid)
+                )
                 tasks[uid] = (restarts, task)
                 stream.coverage[name] = "following"
             stream.changed.set()
@@ -1347,7 +1349,9 @@ class Live:
                 watcher, *(task for _, task in tasks.values()), return_exceptions=True
             )
 
-    async def _follow_log(self, stream: Stream, namespace: str, pod: str, container: str) -> None:
+    async def _follow_log(
+        self, stream: Stream, namespace: str, pod: str, container: str, pod_uid: str
+    ) -> None:
         cursor = ""
         failures = 0
         while True:
@@ -1399,12 +1403,41 @@ class Live:
                             "namespace": target.get("namespace"),
                             "pod": target.get("name"),
                         }
-                        stream.emit(
-                            "host-event",
-                            f"{details['event']}: {details['binary']} · "
-                            f"{details['namespace']}/{details['pod']}",
-                            details,
-                        )
+                        probe = event.get("process_kprobe")
+                        if (
+                            isinstance(probe, dict)
+                            and probe.get("policy_name") == "sj-host-canaries-v1"
+                        ):
+                            arguments = probe.get("args")
+                            file = (
+                                arguments[0].get("file_arg")
+                                if (
+                                    isinstance(arguments, list)
+                                    and arguments
+                                    and isinstance(arguments[0], dict)
+                                )
+                                else None
+                            )
+                            canary = file.get("path") if isinstance(file, dict) else None
+                            if not isinstance(canary, str) or not canary.startswith("/"):
+                                stream.history.invalid += 1
+                                continue
+                            details.update(
+                                policy=probe["policy_name"],
+                                path=canary,
+                                operation="open",
+                                exporter_pod_uid=pod_uid,
+                            )
+                            stream.emit(
+                                "host_canary_access", f"Host canary opened: {canary}", details
+                            )
+                        else:
+                            stream.emit(
+                                "host-event",
+                                f"{details['event']}: {details['binary']} · "
+                                f"{details['namespace']}/{details['pod']}",
+                                details,
+                            )
                     else:
                         text = payload.decode("utf-8", errors="replace")
                         stream.emit(

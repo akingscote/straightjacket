@@ -100,6 +100,7 @@ pulumi.export(
 pulumi.export("workload_runtime_class", lab.sandbox.runtime_class.metadata.name)
 pulumi.export("gvisor_release", settings.sandbox.release)
 pulumi.export("gvisor_telemetry_policy", lab.sandbox.telemetry_policy.metadata.name)
+pulumi.export("host_canary_policy", lab.addons.canary_policy_name)
 pulumi.export("sandbox_controller_enabled", settings.sandbox_controller.enabled)
 pulumi.export("credential_gateway_enabled", settings.credential_gateway.enabled)
 if lab.credential_gateway is not None:

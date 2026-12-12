@@ -1,2 +1,13 @@
 export:
   mode: stdout
+tetragon:
+  # Retain the chart's host/system and health-check exclusions for every
+  # normally exported event except this baseline policy's kprobe.
+  exportDenyList: |-
+    {"health_check":true,"event_set":["PROCESS_EXEC","PROCESS_EXIT","PROCESS_UPROBE","PROCESS_TRACEPOINT","PROCESS_LSM"]}
+    {"namespace":["","cilium","kube-system"],"event_set":["PROCESS_EXEC","PROCESS_EXIT","PROCESS_UPROBE","PROCESS_TRACEPOINT","PROCESS_LSM"]}
+    {"health_check":true,"cel_expression":["process_kprobe.policy_name != 'sj-host-canaries-v1'"]}
+    {"namespace":["","cilium","kube-system"],"cel_expression":["process_kprobe.policy_name != 'sj-host-canaries-v1'"]}
+  # Field filters are per event type, not per policy. Omit argv from all exported kprobes.
+  fieldFilters: |-
+    {"event_set":["PROCESS_KPROBE"],"fields":"process.arguments,parent.arguments,ancestors","action":"EXCLUDE"}

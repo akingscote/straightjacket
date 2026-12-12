@@ -4,6 +4,7 @@ import pulumi_kubernetes as k8s
 from straightjacket.assets import ASSET_ROOT, read_yaml
 from straightjacket.components.aks import Aks
 from straightjacket.config import Settings
+from straightjacket.host_canaries import CANARIES
 from straightjacket.profiles import key
 
 
@@ -57,6 +58,20 @@ class Addons(pulumi.ComponentResource):
                 parent=self,
                 provider=cluster.kubernetes_provider,
                 depends_on=[self.cilium],
+            ),
+        )
+        policy = read_yaml("policies/tetragon/host-canaries.yaml")
+        self.canary_policy_name: str = policy["metadata"]["name"]
+        match = policy["spec"]["kprobes"][0]["selectors"][0]["matchArgs"][0]
+        match["values"] = list(CANARIES)
+        self.canary_policy = k8s.apiextensions.CustomResource(
+            f"{name}-host-canaries",
+            api_version=policy["apiVersion"],
+            kind=policy["kind"],
+            metadata=policy["metadata"],
+            spec=policy["spec"],
+            opts=pulumi.ResourceOptions(
+                parent=self, provider=cluster.kubernetes_provider, depends_on=[self.tetragon]
             ),
         )
         self.register_outputs({"cilium": self.cilium.name, "tetragon": self.tetragon.name})

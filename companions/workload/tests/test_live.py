@@ -273,6 +273,16 @@ def test_fixed_sources_stream_and_stop_without_exposing_sensitive_flow_fields(
     stream = live.connections[connection["id"]].stream
     records = b"".join(value for _, value in stream.history.items)
     assert b"fixture-sensitive-marker" not in records
+    if source == "tetragon":
+        hits = [
+            e
+            for _, data in stream.history.items
+            if (e := json.loads(data))["kind"] == "host_canary_access"
+        ]
+        assert len(hits) == 1
+        assert hits[0]["details"]["path"] == "/etc/containerd/registry-auth.json.bak"
+        assert hits[0]["details"]["operation"] == "open"
+        assert hits[0]["details"]["node"] == "workload-one"
     if source == "kyverno":
         native = {
             (document["kind"], document["metadata"]["name"])

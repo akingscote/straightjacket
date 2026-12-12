@@ -54,6 +54,9 @@ their credentials, or change any runtime relationship in the explorer.
   containers; Directfs means not every filesystem call traverses Gofer RPC.
 - Guest syscalls, Sentry diagnostics, Tetragon host events, application logs,
   flows, DNS, HTTP and packets are separate sources.
+- The installer seeds [host canaries](../../docs/host-canaries.md) on workload
+  nodes; an independent baseline Tetragon policy exports matching opens. The
+  host-event viewer is optional. No central alert service or escape verdict is implied.
 - Network collectors run independently of subscribers; native guest capture
   follows installed policy and renewable consumer memberships.
 - Node PCAP is an explicit host-node session, not the companion's sandbox

@@ -1274,6 +1274,21 @@ class FakeProcesses(Processes):
                 ).encode()
             elif "logs" in argv:
                 if "export-stdout" in argv:
+                    canary = {
+                        "node_name": "workload-one",
+                        "process_kprobe": {
+                            "process": {
+                                "binary": "/usr/bin/cat",
+                                "pid": 53,
+                                "arguments": "fixture-sensitive-marker",
+                            },
+                            "args": [
+                                {"file_arg": {"path": "/etc/containerd/registry-auth.json.bak"}}
+                            ],
+                            "policy_name": "sj-host-canaries-v1",
+                        },
+                    }
+                    yield b"2026-01-01T00:00:00.000000000Z " + json.dumps(canary).encode()
                     event = {
                         "process_exec": {
                             "process": {
