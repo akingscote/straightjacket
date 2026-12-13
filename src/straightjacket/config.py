@@ -19,8 +19,11 @@ class NetworkConfig:
     pod_cidr: str = "10.100.0.0/18"
     service_cidr: str = "10.101.0.0/20"
     dns_service_ip: str = "10.101.0.10"
+    shared_egress_denies: bool = False
 
     def __post_init__(self) -> None:
+        if not isinstance(self.shared_egress_denies, bool):
+            raise ValueError("network.shared_egress_denies must be a boolean.")
         vnet, system, workload, pods, services = (
             IPv4Network(value)
             for value in (

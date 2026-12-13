@@ -8,6 +8,7 @@ from straightjacket_profiles.policies import ANNOTATIONS
 from straightjacket_telemetry.policy import CapturePolicy
 from test_profiles import baseline, publish
 
+from straightjacket.assets import read_yaml
 from straightjacket.components.identities import MANAGED_IDENTITY_OPERATOR
 from straightjacket.config import (
     ClusterConfig,
@@ -39,6 +40,11 @@ def test_default_lab_preserves_networking_without_cloud_ingestion(
         assert cluster["networkProfile"]["networkPlugin"] == "none"
         assert cluster["networkProfile"]["kubeProxyConfig"]["enabled"] is False
         assert cluster["networkProfile"]["podCidr"] == "10.102.0.0/18"
+        assert "workloads-shared-egress-denies" not in mocks.resources
+        assert not any(
+            rule["direction"] == "Outbound"
+            for rule in mocks.resources["network-workload-nsg"].inputs["securityRules"]
+        )
         assert cluster["addonProfiles"]["omsagent"] == {"enabled": False}
         assert lab.monitoring is None
         assert lab.credential_gateway is None
@@ -189,6 +195,49 @@ def test_default_lab_preserves_networking_without_cloud_ingestion(
         lab.profile.record.id,
         lab.sandbox.installer.id,
         lab.addons.canary_policy.id,
+    ).apply(check)
+
+
+@pulumi.runtime.test
+def test_shared_egress_denies_cover_the_same_transports_at_both_boundaries(
+    mocks: LabMocks,
+) -> pulumi.Output[None]:
+    lab = Lab(
+        Settings("test", "subscription", "tenant", network=NetworkConfig(shared_egress_denies=True))
+    )
+
+    def check(_values: list[object]) -> None:
+        expected = {("TCP", "53"), ("UDP", "53"), ("TCP", "853"), ("UDP", "853"), ("UDP", "443")}
+        rules = mocks.resources["network-workload-nsg"].inputs["securityRules"]
+        outbound = [rule for rule in rules if rule["direction"] == "Outbound"]
+        azure_ports = set()
+        for rule in outbound:
+            assert rule["access"] == "Deny" and rule["destinationAddressPrefix"] == "Internet"
+            assert rule["sourceAddressPrefix"] == "*" and rule["sourcePortRange"] == "*"
+            azure_ports.update(
+                (rule["protocol"].upper(), port) for port in rule["destinationPortRanges"]
+            )
+        assert azure_ports == expected
+        assert not any(
+            rule["direction"] == "Outbound"
+            for rule in mocks.resources["network-system-nsg"].inputs["securityRules"]
+        )
+        subnets = mocks.resources["network"].inputs["subnets"]
+        assert {s["name"]: s["networkSecurityGroup"]["id"].rsplit("/", 1)[-1] for s in subnets} == {
+            "system": "network-system-nsg",
+            "workloads": "network-workload-nsg",
+        }
+        policy = mocks.resources["workloads-shared-egress-denies"].inputs
+        assert policy["spec"] == read_yaml("policies/workloads/shared-egress-denies.yaml")["spec"]
+        assert policy["spec"]["endpointSelector"] == workload_endpoint_selector()
+        (deny,) = policy["spec"]["egressDeny"]
+        assert deny["toEntities"] == ["world"]
+        (port_rule,) = deny["toPorts"]
+        assert {(p["protocol"], p["port"]) for p in port_rule["ports"]} == azure_ports
+
+    assert lab.workloads.shared_egress_denies is not None
+    return pulumi.Output.all(
+        lab.network.vnet.id, lab.workloads.allowlist.id, lab.workloads.shared_egress_denies.id
     ).apply(check)
 
 

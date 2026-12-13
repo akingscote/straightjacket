@@ -59,6 +59,36 @@ DNS/inspected-HTTPS exceptions. Observation never grants traffic permission.
 Scoped/capture labels can exclude ordinary allows, not weaken mandatory denial,
 runtime or trust safeguards.
 
+### Optional shared egress denies
+
+Set `shared_egress_denies: true` under `straightjacket:network` in the lab
+stack to enforce the same five outbound transport denies in two places:
+
+| Destination port | Transport | Purpose |
+| --- | --- | --- |
+| 53 | TCP and UDP | Direct external DNS |
+| 853 | TCP and UDP | DNS over TLS / QUIC |
+| 443 | UDP only | Standard HTTP/3 (QUIC) |
+
+Pulumi renders one port list as a Cilium clusterwide `egressDeny` to `world`
+for every non-system Pod and as outbound denies to Azure's `Internet` service
+tag on the existing workload-subnet NSG. These destination classes are not
+identical: Cilium identifies endpoints relative to the cluster; Azure evaluates
+addresses at the subnet. The NSG covers node processes, platform Pods using
+those nodes, and the optional processing pool sharing the subnet. It does not
+cover the system subnet, the separate engine cluster or same-node Pod traffic.
+There is no new appliance, route, or managed firewall. The switch defaults off.
+
+Neither deny grants traffic. CoreDNS remains the intended resolver; review its
+upstreams and any node DNS configuration before enabling. A public resolver
+reached from this subnet can also be denied. Azure's built-in resolver is a
+platform service, not an Internet destination. TCP 443 still needs Cilium/Envoy
+for hostname, TLS and HTTP enforcement; the NSG cannot independently block
+DNS-over-HTTPS or nonstandard ports by application protocol. This Pulumi-owned
+guardrail is separate from editable Kubernetes profiles.
+
+[Rollout and independent verification](operations.md#verify-shared-egress-denies).
+
 Admission mounts public roots plus the lab CA at conventional container trust
 paths. It does not modify node trust stores or support every custom/pinned client.
 [PKI and rotation](pki-csi.md).

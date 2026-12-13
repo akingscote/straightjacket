@@ -59,6 +59,10 @@ their credentials, or change any runtime relationship in the explorer.
   host-event viewer is optional. No central alert service or escape verdict is implied.
 - Network collectors run independently of subscribers; native guest capture
   follows installed policy and renewable consumer memberships.
+- The Network view shows the [optional shared egress denies](../../docs/workload-sandbox.md#optional-shared-egress-denies):
+  Pulumi renders the same transport list for workload Cilium endpoints and the
+  Azure workload-subnet NSG. The NSG is not a DNS/TLS inspector or a live control
+  in the companion; the system-pool credential gateway has a different path.
 - Node PCAP is an explicit host-node session, not the companion's sandbox
   Ethernet viewer. Startup capture/strict zero-loss delivery remain planned.
 - Pause is indefinite. Manual clients cannot release other actors' holds.

@@ -309,6 +309,21 @@ const components = {
     optional: true,
     links: [["Cloud monitoring", "#capability/sentinel"]],
   },
+  "workload-nsg": {
+    name: "Workload NSG deny rules",
+    kind: "Azure network boundary",
+    optional: true,
+    summary: "Shared transport denies, independent of the host datapath.",
+    detail:
+      "The NSG exists by default; its shared outbound denies are opt-in. Pulumi renders the same TCP/UDP 53 and 853 and UDP 443 denies for Cilium workload endpoints (world) and the workload-subnet NSG (Internet service tag). Azure also covers node processes and any processing nodes on this subnet, not the system pool. It sees neither namespaces nor hostnames. TCP 443 still relies on Cilium and Envoy for exact-domain HTTPS inspection. This view does not report live enforcement.",
+    links: [
+      ["Workload endpoint policy", "#architecture/network/cilium"],
+      [
+        "Shared egress deny rules",
+        "https://akingscote.github.io/straightjacket/workload-sandbox.html#optional-shared-egress-denies",
+      ],
+    ],
+  },
   origin: {
     name: "Allowed external origin",
     kind: "External system",
@@ -487,6 +502,7 @@ const components = {
     links: [
       ["Cilium policies", "#product/cilium"],
       ["Network policies", "#capability/network-policies"],
+      ["Shared Azure deny rules", "#architecture/network/workload-nsg"],
     ],
   },
   envoy: {
@@ -723,6 +739,7 @@ const appearance = {
   vault: ["trust", "keyvault.svg"],
   blob: ["external"],
   cloud: ["system", "sentinel.svg"],
+  "workload-nsg": ["system"],
   origin: ["external"],
   installer: ["agent", "gvisor.svg"],
   containerd: ["runtime", "gvisor.svg"],
@@ -1628,7 +1645,7 @@ const views = {
     title: "3 / Components",
     subtitle: "Network enforcement & observation",
     description:
-      "Host-side endpoint enforcement and independent observation. Cilium Envoy inspects selected L7 flows; the separate optional Envoy Gateway injects credentials outside workload sandboxes.",
+      "Cilium and Envoy enforce workload policy on the host. An optional second set of transport denies is enforced by Azure on the workload subnet. Independent observers and the optional system-pool credential gateway do not own that boundary.",
     width: 1480,
     height: 1160,
     boxes: [
@@ -1649,7 +1666,20 @@ const views = {
       ["dns", 65, 400, 270],
       ["envoy", 765, 400, 270],
       ["hubble", 400, 520, 300],
-      ["origin", 765, 810, 270],
+      [
+        "workload-nsg",
+        765,
+        755,
+        270,
+        {
+          height: 145,
+          body: [
+            "Deny external DNS + QUIC ports",
+            "Subnet-wide; no hostname checks",
+          ],
+        },
+      ],
+      ["origin", 765, 1010, 270],
       ["tetragon", 65, 260, 270],
       ["packet-capture", 65, 565, 270],
       ["http-collector", 765, 565, 270],
@@ -1714,7 +1744,18 @@ const views = {
         ],
         [1050, 975],
       ],
-      ["envoy", "origin", "verified upstream TLS", "data"],
+      [
+        "envoy",
+        "workload-nsg",
+        "upstream TLS",
+        "data",
+        [
+          [1060, 460],
+          [1060, 825],
+        ],
+        [1000, 736],
+      ],
+      ["workload-nsg", "origin", "verified upstream TLS", "data"],
       ["cilium", "hubble", "flow metadata", "observe"],
       ["dns", "hubble", "DNS queries / responses", "observe"],
       ["pod", "packet-capture", "raw packet observations", "observe"],

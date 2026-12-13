@@ -52,6 +52,20 @@ class Workloads(pulumi.ComponentResource):
                 kube_opts, pulumi.ResourceOptions(depends_on=[self.namespace])
             ),
         )
+        self.shared_egress_denies: k8s.apiextensions.CustomResource | None = None
+        if settings.network.shared_egress_denies:
+            policy = read_yaml("policies/workloads/shared-egress-denies.yaml")
+            policy["spec"]["endpointSelector"] = workload_endpoint_selector()
+            self.shared_egress_denies = k8s.apiextensions.CustomResource(
+                f"{name}-shared-egress-denies",
+                api_version=policy["apiVersion"],
+                kind=policy["kind"],
+                metadata=policy["metadata"],
+                spec=policy["spec"],
+                opts=pulumi.ResourceOptions.merge(
+                    kube_opts, pulumi.ResourceOptions(depends_on=[self.default_deny])
+                ),
+            )
         self.settings = settings
         self.kube_opts = kube_opts
 
