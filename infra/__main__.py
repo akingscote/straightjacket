@@ -18,6 +18,7 @@ pulumi.export(
     lab.dedicated_hosts.host_group.id if lab.dedicated_hosts is not None else None,
 )
 pulumi.export("vnet_id", lab.network.vnet.id)
+pulumi.export("shared_egress_denies_enabled", settings.network.shared_egress_denies)
 pulumi.export("monitoring_enabled", settings.monitoring.active)
 pulumi.export("platform_diagnostics_enabled", settings.monitoring.platform_enabled)
 pulumi.export("runtime_monitoring_enabled", settings.monitoring.runtime_enabled)

@@ -24,6 +24,36 @@ The engine needs Calico readiness and exact current API-egress CIDRs, not merely
 reachable service Pods. Preserve existing Secrets/PVCs; do not rerun fresh
 credential bootstrap as a restart procedure.
 
+## Verify shared egress denies
+
+Before enabling the [opt-in deny rules](workload-sandbox.md#optional-shared-egress-denies),
+check node and CoreDNS upstreams and any processing-pool dependencies on the
+workload subnet. Review the explicit lab stack preview: expect two outbound
+denies on the workload NSG and one Cilium policy, no system NSG or route changes.
+Apply only after approval. To roll back, set the switch to false and review the
+inverse preview; do not remove the ordinary workload default-deny or allowlist.
+
+After rollout, verify each boundary separately:
+
+1. Use Azure Network Watcher **NSG diagnostics** on a workload VMSS instance.
+   In `az network watcher run-configuration-diagnostic`, pass the instance
+   resource ID as `--resource`, its NIC's private IP as `--source`, and an
+   operator-controlled public IP as `--destination`. Test outbound TCP and UDP
+   53/853 and UDP 443. Confirm the named `deny-internet-tcp` or
+   `deny-internet-udp` match. Compare TCP 443: neither deny should match.
+   Repeat before and after the change. This evaluates Azure's effective rules
+   independently of Cilium; it does not send packets to the destination.
+2. From an owned disposable workload Pod, verify an approved name via CoreDNS
+   and an inspected HTTPS request succeed. For fresh connections on denied
+   transports to a controlled external endpoint, check Cilium's policy-drop
+   verdicts; a timeout alone does not identify which layer blocked traffic.
+3. Check node readiness and DNS from the workload subnet. Test fresh flows:
+   Azure NSGs are stateful, and rule changes need not terminate existing flows.
+
+The `shared_egress_denies_enabled` stack output describes configuration, not
+live enforcement. See [Azure NSG semantics](https://learn.microsoft.com/en-us/azure/virtual-network/network-security-groups-overview)
+and [AKS outbound dependencies](https://learn.microsoft.com/en-us/azure/aks/outbound-rules-control-egress).
+
 ## Preserve local state
 
 Keep real `Pulumi.*.yaml`, backend state and passphrase access, `.local/pki/`,

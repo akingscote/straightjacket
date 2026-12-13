@@ -26,6 +26,7 @@ from straightjacket.config import (
         ({"dns_service_ip": "10.102.0.10"}, "usable service IP"),
         ({"dns_service_ip": "10.101.0.1"}, "Kubernetes service IP"),
         ({"pod_cidr": "172.30.0.0/16"}, "reserved ranges"),
+        ({"shared_egress_denies": "false"}, "shared_egress_denies must be a boolean"),
     ],
 )
 def test_invalid_networks_fail_before_resource_creation(

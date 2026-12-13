@@ -1,6 +1,7 @@
 import pulumi
 from pulumi_azure_native import network, resources
 
+from straightjacket.assets import read_yaml
 from straightjacket.config import Settings
 
 
@@ -31,6 +32,7 @@ class Network(pulumi.ComponentResource):
                 self._allow("allow-internal", 1000, "VirtualNetwork", "VirtualNetwork"),
                 self._allow("allow-internal-lb", 1100, "AzureLoadBalancer", "VirtualNetwork"),
                 self._allow("allow-external-lb", 4096, "Internet", "*"),
+                *(self._external_denies() if settings.network.shared_egress_denies else []),
             ],
             opts=pulumi.ResourceOptions(parent=self),
         )
@@ -65,6 +67,29 @@ class Network(pulumi.ComponentResource):
                 "workload_subnet_id": self.workload_subnet_id,
             }
         )
+
+    @staticmethod
+    def _external_denies() -> list[network.SecurityRuleArgs]:
+        policy = read_yaml("policies/workloads/shared-egress-denies.yaml")
+        (deny,) = policy["spec"]["egressDeny"]
+        (port_rule,) = deny["toPorts"]
+        by_protocol: dict[str, list[str]] = {}
+        for port in port_rule["ports"]:
+            by_protocol.setdefault(port["protocol"].title(), []).append(port["port"])
+        return [
+            network.SecurityRuleArgs(
+                name=f"deny-internet-{protocol.lower()}",
+                priority=300 + index,
+                direction="Outbound",
+                access="Deny",
+                protocol=protocol,
+                source_address_prefix="*",
+                source_port_range="*",
+                destination_address_prefix="Internet",
+                destination_port_ranges=ports,
+            )
+            for index, (protocol, ports) in enumerate(sorted(by_protocol.items()))
+        ]
 
     @staticmethod
     def _deny_ssh() -> network.SecurityRuleArgs:

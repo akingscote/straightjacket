@@ -11,6 +11,7 @@ interfaces. The lab enforces policy below them.
 | Azure AKS | Managed Kubernetes, separate system/workload pools, Secure Boot and vTPM |
 | gVisor / runsc | One sandbox per workload Pod; guest syscall observation and optional lifecycle controls |
 | Cilium / Hubble | Default-deny networking, explicit DNS/egress grants and flow observations |
+| Workload-subnet NSG | Optional [shared egress denies](workload-sandbox.md#optional-shared-egress-denies) on external DNS and standard QUIC ports, independent of host policy; no hostname inspection |
 | Envoy | Inspected HTTPS/HTTP on reviewed routes; optional credential injection |
 | Kyverno + native admission | Runtime, scheduling, restricted execution and public trust mounts |
 | Key Vault + Secrets Store CSI | Proxy certificate distribution; signing root stays local |

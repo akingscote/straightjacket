@@ -399,14 +399,17 @@ def test_scoped_policy_revision_change_after_review_aborts_before_writes(
 
 
 @pytest.mark.parametrize("changed", [False, True])
-def test_exact_disjoint_processing_deny_is_compatible_but_modified_policy_is_not(
-    source, tmp_path, changed
+@pytest.mark.parametrize(
+    "asset", ["processing/default-deny", "policies/workloads/shared-egress-denies"]
+)
+def test_exact_platform_deny_is_compatible_but_modified_policy_is_not(
+    source, tmp_path, changed, asset
 ):
-    policy = yaml.safe_load((REPOSITORY / "assets/processing/default-deny.yaml").read_text())
+    policy = yaml.safe_load((REPOSITORY / f"assets/{asset}.yaml").read_text())
     if changed:
         policy["spec"]["endpointSelector"] = {}
     source.resources[
-        "/apis/cilium.io/v2/ciliumclusterwidenetworkpolicies/processing-default-deny"
+        "/apis/cilium.io/v2/ciliumclusterwidenetworkpolicies/" + policy["metadata"]["name"]
     ] = policy
 
     async def publish(value):

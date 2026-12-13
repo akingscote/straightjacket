@@ -12,6 +12,9 @@ config:
     pod_cidr: 10.100.0.0/18
     service_cidr: 10.101.0.0/20
     dns_service_ip: 10.101.0.10
+    # Cilium + workload-subnet NSG: deny external TCP/UDP 53/853 and UDP 443.
+    # Review node DNS upstreams first; this is not FQDN filtering at the NSG.
+    shared_egress_denies: false
   straightjacket:cluster:
     # Shared Gen2 nodes; confirm DSv4 quota and availability in your subscription.
     vm_size: Standard_D2s_v4

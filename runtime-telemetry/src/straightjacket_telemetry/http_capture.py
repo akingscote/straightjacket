@@ -143,10 +143,12 @@ class HttpCapture[C: Connection]:
             connection, "/apis/cilium.io/v2/ciliumclusterwidenetworkpolicies"
         )
         extensions = {}
-        for name in ("external-port-deny", "external-http"):
-            document = yaml.safe_load(
-                (REPOSITORY / f"assets/policies/cilium/{name}.yaml").read_text()
-            )
+        for path in (
+            "cilium/external-port-deny",
+            "cilium/external-http",
+            "workloads/shared-egress-denies",
+        ):
+            document = yaml.safe_load((REPOSITORY / f"assets/policies/{path}.yaml").read_text())
             extensions[document["metadata"]["name"]] = document["spec"]
         processing = yaml.safe_load(
             (REPOSITORY / "assets/processing/default-deny.yaml").read_text()
