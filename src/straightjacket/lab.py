@@ -8,6 +8,7 @@ from straightjacket.components.credential_gateway import CredentialGateway
 from straightjacket.components.dedicated_hosts import DedicatedHosts
 from straightjacket.components.identities import Identities
 from straightjacket.components.inspection import ManagedInspection
+from straightjacket.components.inspection_gate import InspectionGate
 from straightjacket.components.monitoring import Monitoring
 from straightjacket.components.network import Network
 from straightjacket.components.pki import CertificateDistribution, KeyVaultPki
@@ -136,7 +137,19 @@ class Lab(pulumi.ComponentResource):
             if settings.pki.managed_inspection
             else None
         )
-        self.workloads.allow_https(self.certificates.cache, self.certificates.origin_trust)
+        self.inspection_gate = None
+        if settings.inspected_routes:
+            if self.inspection is None:
+                raise ValueError("Strict routes require managed inspection.")
+            self.inspection_gate = InspectionGate(
+                settings, self.aks, self.sandbox, self.workloads, self.inspection, child_opts
+            )
+        self.workloads.allow_https(
+            self.certificates.cache,
+            self.certificates.origin_trust,
+            gate_policies=settings.inspected_routes.policies if settings.inspected_routes else None,
+            gate_dependencies=[self.inspection_gate.envoy] if self.inspection_gate else None,
+        )
         self.sandbox.configure_trust(self.certificates.workload_trust)
         policies = [
             *self.workloads.install_profile(

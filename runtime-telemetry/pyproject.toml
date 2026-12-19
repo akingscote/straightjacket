@@ -11,6 +11,7 @@ straightjacket-network = "straightjacket_telemetry.network_cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8,<10", "ruff>=0.11,<1", "mypy>=1.15,<2", "types-protobuf>=6,<8", "types-pyyaml>=6,<7"]
+signals = ["confluent-kafka==2.16.2"]
 
 [build-system]
 requires = ["hatchling"]
@@ -30,6 +31,10 @@ select = ["E", "F", "I", "UP", "B"]
 python_version = "3.12"
 check_untyped_defs = true
 disallow_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["confluent_kafka", "confluent_kafka.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

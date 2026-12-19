@@ -70,6 +70,18 @@ class Sandbox(pulumi.ComponentResource):
                     resource_names=["non-system-dns-https-allowlist", "sj-profile-external-http"],
                     verbs=["get"],
                 ),
+                *(
+                    [
+                        k8s.rbac.v1.PolicyRuleArgs(
+                            api_groups=[""],
+                            resources=["namespaces"],
+                            resource_names=["kube-system"],
+                            verbs=["get"],
+                        )
+                    ]
+                    if settings.inspection_gate.enabled
+                    else []
+                ),
             ],
             opts=kube_opts,
         )
@@ -94,7 +106,7 @@ class Sandbox(pulumi.ComponentResource):
         scripts = {
             "install.py": (source / "runtime_installer.py").read_text(),
             "host_canaries.py": (source / "host_canaries.py").read_text(),
-            **installer_files(),
+            **installer_files(inspection=settings.inspection_gate.enabled),
         }
         script = k8s.core.v1.ConfigMap(
             f"{name}-installer-script",
@@ -116,6 +128,17 @@ class Sandbox(pulumi.ComponentResource):
         )
         installer = read_yaml("runtime/installer-daemonset.yaml")
         template = installer["spec"]["template"]
+        if settings.inspection_gate.enabled:
+            template["spec"]["containers"][0]["env"].append(
+                {"name": "SJ_INSPECTION_REVISION", "value": settings.inspection_revision}
+            )
+            script_volume = next(v for v in template["spec"]["volumes"] if v["name"] == "script")
+            script_volume["configMap"]["items"].append(
+                {
+                    "key": "telemetry-inspection_identity.py",
+                    "path": "straightjacket_telemetry/inspection_identity.py",
+                }
+            )
         template["metadata"]["annotations"] = {
             "straightjacket.dev/node-pcap-protocol": "1",
             "straightjacket.dev/installer-sha256": hashlib.sha256(

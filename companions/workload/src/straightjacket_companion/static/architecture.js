@@ -126,6 +126,7 @@ const components = {
       "Self-hosted Apache Kafka feeds Flink and independent query projections. It does not own source collection or authorize workload actions. Bounded outbox groups retain stable source partition keys and advance only after every delivery acknowledgement. Health metrics and session state are distinct from source loss. Retention and quotas are explicit; a single broker on one processing node is not highly available. Stable event IDs handle redelivery without claiming exactly-once Kubernetes effects. Kafka has no bundled web UI; a separate Kafka UI is not installed.",
     links: [
       ["Processing companion", "http://127.0.0.1:8001"],
+      ["Separate inspection log", "#architecture/network/inspection-log"],
       [
         "Apache Kafka licence",
         "https://github.com/apache/kafka/blob/trunk/LICENSE",
@@ -259,10 +260,11 @@ const components = {
     summary:
       "Issues and renews 24-hour exact-hostname leaves in platform Secrets.",
     detail:
-      "Enabled by pki.managed_inspection. The namespace-scoped controller signs through the protected intermediate; it is not a custom proxy. Leaves go directly to Kubernetes TLS Secrets and Envoy SDS, not back through Key Vault/CSI. Renewal runs independently of the companion. Intermediate renewal remains a reviewed offline-root operation; no first-handshake issuance is claimed. Full-body capture currently rejects managed-profile HTTPS policies; Hubble HTTP metadata remains available.",
+      "Enabled by pki.managed_inspection. The namespace-scoped controller signs through the protected intermediate; it is not a custom proxy. Leaves go directly to Kubernetes TLS Secrets and Envoy SDS, not back through Key Vault/CSI. Renewal runs independently of the companion. Intermediate renewal remains a reviewed offline-root operation; no first-handshake issuance is claimed. Full-body capture currently rejects managed-profile HTTPS policies in the legacy mirror. The separate mandatory web gate prepares managed leaves for both baseline and profile grants through Pulumi.",
     links: [
       ["Profiles", "#profiles"],
       ["TLS inspection", "#capability/tls"],
+      ["Mandatory web gate", "#architecture/network/inspection-gate"],
     ],
   },
   "inspection-review": {
@@ -515,6 +517,7 @@ const components = {
       ["TLS inspection", "#capability/tls"],
       ["Envoy reference", "#product/envoy"],
       ["Managed certificates", "#architecture/inspection"],
+      ["Mandatory web gate", "#architecture/network/inspection-gate"],
       [
         "Credential injection gateway",
         "#architecture/network/credential-gateway",
@@ -578,7 +581,72 @@ const components = {
       "Streams sensitive HTTP headers, body chunks and trailers independently of Hubble.",
     detail:
       "Explicitly acknowledged controllers manage scoped HTTPS mirrors with exact DNS/FQDN/SNI/TLS restrictions and cleanup leases. An egress-scope workload retains only its exact inspected policy, never the shared domains or HTTP/80 grant; capture checks its UID/generation and selector and restores that scoped path on cleanup. Stable DNS-only rules for inspected origins may coexist without broadening the selected scope. Wildcards, extra routes/ports, capture-label selectors and unknown policies fail compatibility review. Read-only observation messages use private Unix sockets. HTTP/SSE body chunks can reveal actual provider-hosted search events in real time even when direct searched-site access is denied; this observes the provider API, not its internal network or an automatic semantic verdict. Collection does not block workloads. Hubble redaction does not sanitize this source, including manual Authorization keys. The companion subscribes explicitly and displays bounded decoded previews in Operations. The independent CLI highlights paired request/response URLs and statuses, streams readable multiline bodies and omits repeated sequence/Pod-UID bookkeeping from payload blocks. Its HTTP text view hides routine zero-drop health heartbeats, but retains loss/error notices and leaves raw replay unchanged. Opening that page never starts collection or routing. Neither original TLS framing nor arbitrary encrypted-protocol decryption is claimed.",
-    links: [["Decrypted HTTP consumer", "#insight/http"]],
+    links: [
+      ["Decrypted HTTP consumer", "#insight/http"],
+      ["Compare the blocking gate", "#architecture/network/inspection-gate"],
+    ],
+  },
+  "inspection-gate": {
+    name: "HTTP inspection gate",
+    kind: "Workload-node ext_proc DaemonSet",
+    optional: true,
+    summary:
+      "Once enabled, Cilium Envoy waits for Kafka acceptance before releasing each HTTP request or response frame.",
+    detail:
+      "The inspection_gate stack option renders mandatory redirects for approved HTTP/80 and HTTPS/443 destinations in all non-system namespaces. Managed certificates precede grants. The installer publishes private CRI-verified sandbox and container membership; the gate checks source address, SNI and authority, never caller-supplied identity headers. Stale bindings and missing receipts stop further delivery. Earlier bytes cannot be recalled. This is separate from the observer. No unknown-host signing, credential injection, guest loopback or live qualification is claimed.",
+    links: [
+      [
+        "Existing non-blocking observer",
+        "#architecture/network/http-collector",
+      ],
+      [
+        "Deployment and failure contract",
+        "https://akingscote.github.io/straightjacket/strict-telemetry.html#managed-workload-egress",
+      ],
+      [
+        "Managed certificates",
+        "#architecture/inspection/inspection-controller",
+      ],
+      ["Node identity source", "#architecture/runtime/installer"],
+    ],
+  },
+  "signal-exporter": {
+    name: "Signal exporter",
+    kind: "Independent SDK consumer",
+    optional: true,
+    summary:
+      "Forwards independent network, gVisor, container and platform observations to sj.signals.v1.",
+    detail:
+      "The export service follows the private network broker with durable cursors and discovers running Pods for its own renewable guest and Sentry memberships. Container logs, Tetragon host events, Kyverno admission logs, Kubernetes Events and node metrics have separate attribution. Capture limits, attachment gaps and native loss remain visible. It does not control web forwarding or hold workloads. Node-wide PCAP and paid monitoring are not implicitly enabled.",
+    links: [
+      ["Native sessions", "#architecture/runtime/agent"],
+      ["Network controllers", "#architecture/network/network-broker"],
+    ],
+  },
+  "inspection-log": {
+    name: "Restricted signal topics",
+    kind: "Independent Kafka service",
+    optional: true,
+    summary:
+      "sj.http.v1 carries inspected web frames; sj.signals.v1 carries the other exported signals.",
+    detail:
+      "Use a separately provisioned, replicated service with pinned cluster/topic IDs, mutual TLS, scoped identities and finite retention. Only the broker acknowledges publication. HTTP records keep the exchange ID, sequence and sensitive body bytes. The signal exporter retains source positions and coverage information. This is not the optional processing engine's single-broker example.",
+    links: [["Processing engine Kafka", "#architecture/correlation/kafka"]],
+  },
+  "signal-subscribers": {
+    name: "Kafka subscribers",
+    kind: "Distributed processing hosts",
+    optional: true,
+    summary:
+      "Each live reader gets its own copy. Each named group has independent offsets, and replicas within a group split the work.",
+    detail:
+      "sj subscribe and the Python SDK connect directly using a private mTLS identity and pinned Kafka and workload cluster IDs. No Kubernetes access is required. Select a namespace/Pod, Pod UID, container or gVisor sandbox. Shared sandbox membership is opt-in and never proves which container sent HTTP traffic. Filters are not access controls. Replay is bounded by Kafka retention. Processing does not block HTTP forwarding.",
+    links: [
+      [
+        "Create a subscriber",
+        "https://akingscote.github.io/straightjacket/subscribers.html",
+      ],
+    ],
   },
   tetragon: {
     name: "Tetragon",
@@ -763,6 +831,10 @@ const appearance = {
   "network-broker": ["external", "straightjacket.svg"],
   "packet-capture": ["agent", "cilium.svg"],
   "http-collector": ["agent", "envoy.svg"],
+  "inspection-gate": ["agent", "envoy.svg"],
+  "signal-exporter": ["external", "straightjacket.svg"],
+  "inspection-log": ["trust"],
+  "signal-subscribers": ["external"],
   tetragon: ["agent", "tetragon.svg"],
   kyverno: ["system", "kyverno.svg"],
   identity: ["system", "identity.svg"],
@@ -1645,9 +1717,9 @@ const views = {
     title: "3 / Components",
     subtitle: "Network enforcement & observation",
     description:
-      "Cilium and Envoy enforce workload policy on the host. An optional second set of transport denies is enforced by Azure on the workload subnet. Independent observers and the optional system-pool credential gateway do not own that boundary.",
+      "Cilium and Envoy enforce workload policy on the host. The optional web gate makes broker acceptance mandatory on approved routes. The legacy credential gateway and observer are separate, incompatible paths.",
     width: 1480,
-    height: 1160,
+    height: 1560,
     boxes: [
       [
         20,
@@ -1658,6 +1730,14 @@ const views = {
         "workload",
       ],
       [1100, 25, 360, 700, "Optional gateway / system pool", "system"],
+      [
+        20,
+        1165,
+        1440,
+        375,
+        "Opt-in gated egress / independent signal distribution, not live deployment status",
+        "future",
+      ],
     ],
     nodes: [
       ["pod", 65, 85, 270],
@@ -1701,8 +1781,79 @@ const views = {
       ],
       ["credential-secret", 1120, 170, 320, { height: 130 }],
       ["credential-upstream", 1120, 810, 320, { height: 120 }],
+      [
+        "inspection-gate",
+        55,
+        1220,
+        320,
+        {
+          height: 140,
+          body: [
+            "Cilium Envoy / HTTP and HTTPS",
+            "Node-local CRI identity binding",
+            "No receipt: withhold the frame",
+          ],
+        },
+      ],
+      [
+        "inspection-log",
+        575,
+        1300,
+        330,
+        {
+          height: 140,
+          body: [
+            "sj.http.v1 / sensitive body bytes",
+            "sj.signals.v1 / other sources",
+            "Independent replicated broker",
+          ],
+        },
+      ],
+      [
+        "signal-subscribers",
+        1105,
+        1300,
+        320,
+        {
+          height: 140,
+          body: [
+            "Direct mTLS / sj subscribe",
+            "Pod, container or sandbox filters",
+            "Independent copies or shared work",
+          ],
+        },
+      ],
+      [
+        "signal-exporter",
+        55,
+        1380,
+        320,
+        {
+          height: 140,
+          body: [
+            "Network, DNS, packets",
+            "Guest, runtime, logs, host events",
+            "Admission, Events, node metrics",
+          ],
+        },
+      ],
     ],
     edges: [
+      [
+        "envoy",
+        "inspection-gate",
+        "blocking ext_proc",
+        "control",
+        [
+          [1080, 460],
+          [1080, 1145],
+          [215, 1145],
+        ],
+        [620, 1145],
+      ],
+      ["inspection-gate", "inspection-log", "mTLS publish / ACK", "control"],
+      ["signal-exporter", "inspection-log", "mTLS publish", "data"],
+      ["inspection-log", "signal-subscribers", "read committed", "observe"],
       ["pod", "cilium", "host endpoint", "data"],
       ["cilium", "peer", "explicit peer allow", "data"],
       ["cilium", "dns", "DNS rules", "control"],
@@ -2076,7 +2227,7 @@ const views = {
     title: "3 / Components",
     subtitle: "Optional managed inspection certificates",
     description:
-      "Live profile preparation with cert-manager and the existing Cilium Envoy. Not a custom proxy, first-handshake signer, deployment inventory or lossless-capture guarantee.",
+      "cert-manager prepares approved hosts for Cilium Envoy. With the blocking gate, route and certificate changes go through the stack rather than the live profile writer. This is not first-handshake signing or live inventory.",
     width: 1100,
     height: 880,
     boxes: [
@@ -2136,7 +2287,7 @@ const views = {
         [
           "Certificate readiness precedes policy writes.",
           "A certificate is not an egress grant.",
-          "Managed-profile body capture is not supported.",
+          "Use the gate, not the legacy body mirror.",
           "Hubble HTTP metadata remains available.",
         ],
         "trust",

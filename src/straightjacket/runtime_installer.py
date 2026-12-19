@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 import tomllib
 import urllib.request
@@ -278,13 +279,18 @@ def reconcile(host: Path, release: str, expected_hash: str) -> None:
         raise ValueError("The active CRI has not loaded the runsc runtime.")
 
 
-def node_request(node: str, labels: dict[str, str | None] | None = None) -> dict:
+def node_request(
+    node: str, labels: dict[str, str | None] | None = None, *, cluster_identity: bool = False
+) -> dict:
     service_account = Path("/var/run/secrets/kubernetes.io/serviceaccount")
     context = ssl.create_default_context(cafile=str(service_account / "ca.crt"))
     address = os.environ["KUBERNETES_SERVICE_HOST"]
     port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
+    if cluster_identity and labels is not None:
+        raise ValueError("Cluster identity is read-only.")
+    resource = "namespaces/kube-system" if cluster_identity else f"nodes/{node}"
     request = urllib.request.Request(
-        f"https://{address}:{port}/api/v1/nodes/{node}",
+        f"https://{address}:{port}/api/v1/{resource}",
         data=json.dumps({"metadata": {"labels": labels}}).encode() if labels is not None else None,
         method="PATCH" if labels is not None else "GET",
         headers={
@@ -312,6 +318,8 @@ def main() -> None:
     host = Path("/host")
     stopping = False
     agent: Agent | None = None
+    identity_worker: threading.Thread | None = None
+    identity_stop = threading.Event()
 
     def stop(_signal: int, _frame: object) -> None:
         nonlocal stopping
@@ -329,6 +337,27 @@ def main() -> None:
             last_canary_problems: list[str] | None = None
             while not stopping:
                 reconcile(host, release, digest)
+                if revision := os.environ.get("SJ_INSPECTION_REVISION"):
+                    if identity_worker is not None and not identity_worker.is_alive():
+                        raise RuntimeError("HTTP inspection identity worker stopped.")
+                    if identity_worker is None:
+                        from straightjacket_telemetry.inspection_identity import (
+                            reconcile as publish,
+                        )
+
+                        cluster_uid = node_request(node, cluster_identity=True)["metadata"]["uid"]
+                        identity_worker = threading.Thread(
+                            target=publish,
+                            args=(
+                                identity_stop,
+                                metadata["uid"],
+                                cluster_uid,
+                                revision,
+                                frozenset(json.loads(os.environ["SYSTEM_NAMESPACES"])),
+                            ),
+                            daemon=True,
+                        )
+                        identity_worker.start()
                 problems = inspect_files(host, create=True)
                 if problems != last_canary_problems:
                     logging.log(
@@ -372,7 +401,7 @@ def main() -> None:
                         break
                     maintain_diagnostics(host)
                     time.sleep(2)
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
         READY_FILE.unlink(missing_ok=True)
         logging.error("gVisor installation failed: %s", error)
         try:
@@ -381,6 +410,9 @@ def main() -> None:
             logging.error("Could not remove the node readiness label: %s", cleanup_error)
         raise SystemExit(1) from error
     finally:
+        identity_stop.set()
+        if identity_worker is not None:
+            identity_worker.join(timeout=5)
         if agent is not None:
             try:
                 agent.close()

@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: sj-inspection-gate
+  namespace: straightjacket-runtime
+spec:
+  selector:
+    matchLabels: {app: sj-inspection-gate}
+  template:
+    metadata:
+      labels: {app: sj-inspection-gate}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        agentpool: workloads
+        kubernetes.io/os: linux
+        kubernetes.io/arch: amd64
+      containers:
+        - name: gate
+          args: ["--managed-node", "--acknowledge-sensitive"]
+          env:
+            - name: NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: "1", memory: 256Mi}
+          readinessProbe:
+            exec:
+              command: ["/inspection-gate", "--managed-node", "--check"]
+            periodSeconds: 5
+            timeoutSeconds: 2
+          volumeMounts:
+            - {name: broker, mountPath: /broker, readOnly: true}
+            - {name: bindings, mountPath: /identities, readOnly: true}
+            - {name: envoy, mountPath: /inspection-sockets}
+      volumes:
+        - name: broker
+          projected:
+            defaultMode: 256
+            sources:
+              - configMap:
+                  name: sj-inspection-gate
+              - secret:
+                  name: sj-inspection-writer
+                  items:
+                    - {key: ca.crt, path: ca.crt}
+                    - {key: tls.crt, path: tls.crt}
+                    - {key: tls.key, path: tls.key}
+        - name: bindings
+          hostPath: {path: /run/straightjacket-inspection, type: DirectoryOrCreate}
+        - name: envoy
+          hostPath: {path: /var/run/cilium/envoy/sockets/sj-inspection, type: DirectoryOrCreate}

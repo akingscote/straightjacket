@@ -105,14 +105,18 @@ def test_certificate_failure_or_concurrent_policy_change_never_grants_access(liv
     assert len(live.processes.inspection_certificates) == int(failure == "policy-drift")
 
 
-@pytest.mark.parametrize("failure", ["issuer-expired", "foreign-certificate", "wrong-names"])
+@pytest.mark.parametrize(
+    "failure", ["issuer-expired", "foreign-certificate", "wrong-names", "managed-gate"]
+)
 def test_inspection_review_refuses_unsafe_certificate_state(live_client, failure):
     client, live = live_client
     baseline = enable_profiles(client, live)
     enable_inspection(live)
     profile = custom(client, baseline, https_policy())
     connection = connect(client)
-    if failure == "issuer-expired":
+    if failure == "managed-gate":
+        live.processes.inspection_configuration["data"]["mode"] = "managed-envoy-commit"
+    elif failure == "issuer-expired":
         live.processes.inspection_configuration["data"]["issuer_expires_at"] = (
             "2000-01-01T00:00:00Z"
         )

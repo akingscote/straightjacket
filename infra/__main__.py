@@ -36,6 +36,11 @@ pulumi.export("allowed_domains", settings.workload.allowed_domains)
 pulumi.export("inspection_certificate_domains", settings.inspection_certificate_domains)
 pulumi.export("certificate_revision", settings.pki.certificate_revision)
 pulumi.export("managed_tls_inspection_enabled", settings.pki.managed_inspection)
+pulumi.export("inspection_gate_enabled", settings.inspection_gate.enabled)
+if lab.inspection_gate is not None:
+    pulumi.export("inspection_gate_revision", settings.inspection_revision)
+    pulumi.export("inspection_gate_daemonset", lab.inspection_gate.daemonset.metadata.name)
+    pulumi.export("inspection_http_topic", "sj.http.v1")
 if lab.inspection is not None:
     pulumi.export("inspection_issuer", "straightjacket-system/straightjacket-inspection")
     pulumi.export("inspection_signing_vault_name", lab.inspection.vault.name)

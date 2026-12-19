@@ -877,6 +877,26 @@ def test_architecture_credential_gateway_is_generic_and_has_independent_clients(
     expect(page.locator("#architecture-detail")).to_be_hidden()
 
 
+def test_architecture_mandatory_inspection_and_distributed_subscribers(
+    page: Page, workspace: str
+) -> None:
+    page.goto(workspace + "/#architecture/network/http-collector")
+    detail = page.locator("#architecture-detail")
+    detail.get_by_role("link", name="Compare the blocking gate").click()
+    expect(detail).to_contain_text("CRI-verified")
+    detail.get_by_role("link", name="Restricted signal topics").click()
+    expect(detail).to_contain_text("sj.http.v1")
+    expect(detail).to_contain_text("sj.signals.v1")
+    page.set_viewport_size({"width": 390, "height": 844})
+    detail.get_by_role("link", name="Kafka subscribers").click()
+    expect(page.locator("#architecture-detail-heading")).to_be_in_viewport()
+    expect(detail).to_contain_text("No Kubernetes access is required")
+    expect(detail.get_by_role("link", name="Create a subscriber")).to_have_attribute(
+        "href", re.compile(r"subscribers\.html$")
+    )
+    expect(detail.get_by_role("button")).to_have_count(1)
+
+
 def test_architecture_component_views_and_mobile_layout(page: Page, workspace: str) -> None:
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(workspace + "/#architecture/network/cilium")

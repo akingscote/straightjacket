@@ -4,6 +4,11 @@ Signals are separate capabilities, not interchangeable views of one event stream
 The independent `runtime-telemetry/` APIs serve the CLI, companion and other
 consumers; collection is not owned by a browser tab.
 
+[Create a subscriber](subscribers.md) to follow all published signals or
+filter by workload, Pod UID, container or gVisor sandbox. The opt-in
+[mandatory web egress](strict-telemetry.md#managed-workload-egress) path uses
+a separate Kafka topic and a blocking gate, not the legacy HTTP mirror below.
+
 | Source | What it observes | Important limit |
 | --- | --- | --- |
 | Guest syscalls | Selected native gVisor SecCheck points | Numeric arguments, not decoded guest buffers; subscription-driven |

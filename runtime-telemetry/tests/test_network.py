@@ -430,6 +430,14 @@ def test_controllers_start_without_readers_and_survive_all_reader_releases(tmp_p
         broker = Broker(store)
         await broker.start()
         controllers = Controllers(None, broker, None, ("network", "dns"))
+        controllers.inventory.pods = {
+            str(i): {
+                "spec": {"runtimeClassName": "gvisor", "nodeName": "node"},
+                "status": {"phase": "Running"},
+                "metadata": {"uid": str(i)},
+            }
+            for i in range(65)
+        }
         started = set()
         ended = set()
         ready = asyncio.Event()

@@ -229,7 +229,7 @@ func kubeconfigEnvironment(args []string) ([]string, error) {
 }
 
 func (f *Factory) Adapter(task string, args ...string) ([]string, error) {
-	if task != "telemetry" && task != "network-telemetry" && task != "node-pcap" {
+	if task != "telemetry" && task != "network-telemetry" && task != "node-pcap" && task != "subscribe" {
 		return nil, errors.New("unsupported adapter")
 	}
 	repo, err := f.Repo()
@@ -240,5 +240,9 @@ func (f *Factory) Adapter(task string, args ...string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return kubeconfigEnvironment(append([]string{mise, "-C", repo, "run", task, "--"}, args...))
+	argv := append([]string{mise, "-C", repo, "run", task, "--"}, args...)
+	if task == "subscribe" {
+		return argv, nil
+	}
+	return kubeconfigEnvironment(argv)
 }

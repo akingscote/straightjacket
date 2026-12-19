@@ -42,6 +42,23 @@ Aliases are create-only and contain no credentials. `--cluster` cannot be combin
 with explicit context/file flags. Missing selections fail, never fall back.
 The resolved API, context and cluster UID remain pinned for the whole operation.
 
+## Subscribe to Kafka signals
+
+`sj subscribe` uses a [private reader profile](../docs/subscribers.md) rather
+than Kubernetes. A saved `--cluster` alias pins the workload UID and finds the
+reader directory at `signals/ALIAS` beside the CLI config. On a processing
+host without kubeconfig, use an absolute `--reader-dir` instead.
+
+```sh
+sj subscribe --cluster lab --workload team/worker --acknowledge-sensitive
+sj subscribe --reader-dir "$READER_DIR" --all --identities --acknowledge-sensitive
+sj subscribe --reader-dir "$READER_DIR" --group audit --scheme https --acknowledge-sensitive
+```
+
+Live readers receive independent copies. Use distinct named groups for
+independent resumable processors; replicas sharing one group split partitions.
+Output is JSON Lines. `--raw` includes sensitive frames. Filters are not ACLs.
+
 ## Lifecycle operations
 
 Requires the optional [controller and protocol-1 rollout](../docs/sandbox-controller.md):

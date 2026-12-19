@@ -66,6 +66,12 @@ class InspectionCertificates:
             raise OperationError("Managed inspection configuration is ambiguous.", 409)
         config = items[0]
         metadata, data = config.get("metadata", {}), config.get("data", {})
+        if data.get("mode") == "managed-envoy-commit":
+            raise OperationError(
+                "Mandatory inspection is configured. Review destination and profile changes "
+                "through the workload stack so certificates and blocking listeners stay aligned.",
+                409,
+            )
         if (
             metadata.get("name") != CONFIGURATION
             or metadata.get("namespace") != NAMESPACE

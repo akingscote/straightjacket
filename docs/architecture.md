@@ -37,6 +37,13 @@ Network collection runs continuously while its explicit service is running.
 Guest syscall capture is subscription-driven and follows the installed native
 policy. These lifecycles must not be conflated.
 
+The optional [mandatory web gate](strict-telemetry.md#managed-workload-egress)
+uses Cilium-managed Envoy, a node-local CRI inventory and an independent
+replicated Kafka topic for HTTP frame receipts. A separate exporter publishes
+other sources without controlling web traffic. [Subscribers](subscribers.md)
+read directly from Kafka with scoped mTLS identities. Live readers receive
+independent copies; named groups can resume and divide work among replicas.
+
 ## Optional processing cluster
 
 `correlation-engine/` has independent infrastructure, state, service credentials

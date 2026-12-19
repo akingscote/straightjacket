@@ -79,6 +79,14 @@ config:
     # This installs no routes, provider Secrets or external gateway access.
     enabled: false
     version: v1.10.0
+  # Opt-in, disruptive. Provision the independent broker and restricted writer
+  # Secret first. Requires managed_inspection and shared_egress_denies.
+  straightjacket:inspection_gate:
+    enabled: false
+    # image: registry.example.test/sj-gate@sha256:REPLACE_WITH_REVIEWED_DIGEST
+    # brokers: [broker.example.test:9093]
+    # kafka_cluster_id: REPLACE_WITH_KAFKA_CLUSTER_ID
+    # topic_id: REPLACE_WITH_SJ_HTTP_V1_TOPIC_UUID
   straightjacket:workload:
     # Optional pre-created namespace/CSI example, not the workload enforcement scope.
     # Every namespace not listed in system_namespaces output is a workload namespace.

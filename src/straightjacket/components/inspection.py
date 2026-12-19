@@ -234,7 +234,7 @@ class ManagedInspection(pulumi.ComponentResource):
             data={
                 "format": "straightjacket.inspection/v1",
                 "issuer": ISSUER,
-                "mode": "managed-envoy",
+                "mode": "managed-envoy-commit" if settings.inspected_routes else "managed-envoy",
                 "issuer_expires_at": pulumi.Output.unsecret(
                     self.bootstrap.stdout.apply(lambda _: issuer_expiry(directory))
                 ),
@@ -244,22 +244,27 @@ class ManagedInspection(pulumi.ComponentResource):
             ),
         )
         self.certificates: dict[str, pulumi.Resource] = {}
-        for document in settings.deployment_profile.extras("cilium"):
-            _, requests = compile_policy(document)
-            for request in requests:
-                name = request["metadata"]["name"]
-                if name not in self.certificates:
-                    self.certificates[name] = k8s.apiextensions.CustomResource(
-                        name,
-                        api_version=request["apiVersion"],
-                        kind=request["kind"],
-                        metadata={
-                            **request["metadata"],
-                            "annotations": {"pulumi.com/waitFor": "condition=Ready"},
-                        },
-                        spec=request["spec"],
-                        opts=pulumi.ResourceOptions.merge(
-                            kube_opts, pulumi.ResourceOptions(depends_on=[self.issuer])
-                        ),
-                    )
+        requests = (
+            settings.inspected_routes.certificates
+            if settings.inspected_routes
+            else {
+                item["metadata"]["name"]: item
+                for document in settings.deployment_profile.extras("cilium")
+                for item in compile_policy(document)[1]
+            }
+        )
+        for name, request in requests.items():
+            self.certificates[name] = k8s.apiextensions.CustomResource(
+                name,
+                api_version=request["apiVersion"],
+                kind=request["kind"],
+                metadata={
+                    **request["metadata"],
+                    "annotations": {"pulumi.com/waitFor": "condition=Ready"},
+                },
+                spec=request["spec"],
+                opts=pulumi.ResourceOptions.merge(
+                    kube_opts, pulumi.ResourceOptions(depends_on=[self.issuer])
+                ),
+            )
         self.register_outputs({"issuer": ISSUER, "mode": "managed-envoy"})
