@@ -10,6 +10,7 @@ guides explain the interfaces and operational constraints behind the short path.
 | Lifecycle and hold protocol | [Sandbox controller](sandbox-controller.md) |
 | Runtime capture | [gVisor events](gvisor-runtime-events.md) |
 | Network collection | [Controllers](network-telemetry.md), [wire/replay contract](network-telemetry-design.md) |
+| Signal distribution | [Create a subscriber](subscribers.md), [mandatory web egress](strict-telemetry.md#managed-workload-egress) |
 | Capture scope | [Observation boundaries](telemetry-boundaries.md), [strict delivery design](strict-telemetry.md) |
 | Packet evidence | [Node PCAP](node-pcap.md) |
 | Credentials | [Transparent injection](transparent-credentials.md), [binding limits](credential-bindings.md) |

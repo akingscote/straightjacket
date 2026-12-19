@@ -1,0 +1,88 @@
+# Local test fixture only: private Unix listeners, one verified loopback origin.
+static_resources:
+  listeners:
+    - name: plaintext
+      address: { pipe: { path: "SOCKET_DIR/http.sock" } }
+      filter_chains:
+        - filters: &inspect
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: test_inspection
+                route_config:
+                  name: test_route
+                  virtual_hosts:
+                    - name: approved
+                      domains: [api.example.test]
+                      routes:
+                        - match: { prefix: "/" }
+                          route: { cluster: origin }
+                http_filters:
+                  - name: envoy.filters.http.ext_proc
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.ext_proc.v3.ExternalProcessor
+                      grpc_service:
+                        envoy_grpc: { cluster_name: inspection }
+                      request_attributes: [source.address, connection.requested_server_name, connection.tls_version]
+                      observability_mode: false
+                      failure_mode_allow: false
+                      allow_mode_override: false
+                      send_body_without_waiting_for_header_response: false
+                      message_timeout: 3s
+                      processing_mode:
+                        request_header_mode: SEND
+                        request_body_mode: STREAMED
+                        request_trailer_mode: SEND
+                        response_header_mode: SEND
+                        response_body_mode: STREAMED
+                        response_trailer_mode: SEND
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+    - name: encrypted
+      address: { pipe: { path: "SOCKET_DIR/https.sock" } }
+      listener_filters:
+        - name: envoy.filters.listener.tls_inspector
+          typed_config:
+            "@type": type.googleapis.com/envoy.extensions.filters.listener.tls_inspector.v3.TlsInspector
+      filter_chains:
+        - filters: *inspect
+          transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+              common_tls_context:
+                tls_certificates:
+                  - certificate_chain: { filename: "SOCKET_DIR/tls.crt" }
+                    private_key: { filename: "SOCKET_DIR/tls.key" }
+  clusters:
+    - name: inspection
+      type: STATIC
+      connect_timeout: 1s
+      http2_protocol_options: {}
+      load_assignment:
+        cluster_name: inspection
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address: { pipe: { path: "SOCKET_DIR/inspection.sock" } }
+    - name: origin
+      type: STATIC
+      connect_timeout: 1s
+      load_assignment:
+        cluster_name: origin
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: 127.0.0.1, port_value: ORIGIN_PORT }
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          common_tls_context:
+            validation_context:
+              trusted_ca: { filename: "SOCKET_DIR/origin.crt" }
+              match_typed_subject_alt_names:
+                - san_type: IP_ADDRESS
+                  matcher: { exact: "127.0.0.1" }

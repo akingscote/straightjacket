@@ -10,7 +10,7 @@ def node_script() -> str:
     return Path(__file__).with_name("node.py").read_text()
 
 
-def installer_files() -> dict[str, str]:
+def installer_files(*, inspection: bool = False) -> dict[str, str]:
     return {
         "telemetry-" + name: Path(__file__).with_name(name).read_text()
         for name in (
@@ -22,5 +22,6 @@ def installer_files() -> dict[str, str]:
             "node_client.py",
             "packet.py",
             "node_packet.py",
+            *(["inspection_identity.py"] if inspection else []),
         )
     }

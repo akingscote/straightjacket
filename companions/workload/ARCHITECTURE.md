@@ -59,6 +59,14 @@ their credentials, or change any runtime relationship in the explorer.
   host-event viewer is optional. No central alert service or escape verdict is implied.
 - Network collectors run independently of subscribers; native guest capture
   follows installed policy and renewable consumer memberships.
+- The [managed web gate](../../docs/strict-telemetry.md#managed-workload-egress)
+  is an explicit stack opt-in. Within it web grants require frame receipts
+  from `sj.http.v1`. The node installer supplies private CRI identity metadata.
+  Other signals use the independent exporter and `sj.signals.v1`. Neither
+  requires a viewer, processing engine or [Kafka subscriber](../../docs/subscribers.md).
+  Direct readers have separate authenticated broker access. Named groups
+  checkpoint independently; replicas in a group split the partitions.
+  Preserve the distinction between container attribution and sandbox membership.
 - The Network view shows the [optional shared egress denies](../../docs/workload-sandbox.md#optional-shared-egress-denies):
   Pulumi renders the same transport list for workload Cilium endpoints and the
   Azure workload-subnet NSG. The NSG is not a DNS/TLS inspector or a live control

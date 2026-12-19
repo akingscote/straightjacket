@@ -1,9 +1,10 @@
 # Strict core telemetry: startup and acknowledged delivery contract
 
-**Status: approved design direction, not implemented enforcement.** The current
-native SecCheck sink, memory replay and network sources can lose observations.
-This document defines the core change required; attaching a viewer earlier,
-increasing buffers or marking a Pod Ready does not implement it.
+**Status: opt-in web egress, not a universal runtime guarantee.** The
+[managed workload gate](#managed-workload-egress) and [local exercise](#http-inspection-pilot)
+implement a per-frame commit barrier. Neither implements a sandbox startup
+barrier. The current native SecCheck sink, memory replay and network sources
+can lose observations.
 
 The requirement belongs to the sandbox interfaces, not the companion or a
 demonstration. The engine is a downstream consumer, not a prerequisite for
@@ -82,6 +83,132 @@ its zero-upstream-retry/memory-only contract cannot honestly be relabelled as
 this protocol. A native producer/runtime change, versioned interface and
 mixed-rollout refusal are required. No unreviewed retry loop, larger buffer or
 unbounded guest event file is an acceptable substitute.
+
+## HTTP inspection pilot
+
+The target for workload web traffic is **inspect and record, or deny**. An
+authorised processor subscribes to already committed signals. It does not
+activate a proxy, change a route or decide whether collection is required.
+Inspection coverage is not a wildcard Internet grant.
+
+```text
+HTTP or TLS-terminated HTTP in a standalone Envoy fixture
+  -> blocking ext_proc over a private Unix socket
+  -> gate -> restricted sj.http.v1 Kafka topic -> independent Kafka readers
+          <- broker receipt                    -> resumable processor groups
+  <- matching processing response
+```
+
+The [gate and local exercise](https://github.com/akingscote/straightjacket/blob/main/runtime-telemetry/README.md#http-inspection-pilot)
+are separate from `sj collect` and the [existing observational mirror](network-telemetry.md#http-capture).
+The pilot requires a blocking filter on both directions, including headers,
+streamed bodies and trailers. A frame is released only after the producer's
+delivery callback confirms its write. Overload, a missing receipt or an
+invalid stream produces a non-OK RPC, never a successful early close. The
+proxy must also have fail-open behaviour disabled. Changing just that setting
+on the existing observer does **not** implement a commit barrier.
+
+| Failure | Pilot behaviour |
+| --- | --- |
+| No subscriber or engine | No effect on publication or forwarding |
+| Broker identity or replication preflight fails | Do not start the gate; stop on failed periodic recheck |
+| No confirmation within two seconds | Withhold the frame; a late record may still appear in Kafka |
+| Failure after some frames have been released | Stop further delivery; earlier bytes or origin side effects cannot be retracted |
+| Slow subscriber | Consumer lag; data outside Kafka retention cannot be replayed |
+
+An ACK is per **frame**, not an atomic request/response, processing verdict,
+or proof of receipt by the origin. A record may exist for traffic that never
+left the proxy. Treat a missing sequence or missing end of either direction
+as incomplete. Retention is finite; use the broker directly for replay.
+
+## Managed workload egress
+
+`inspection_gate.enabled` is an explicit stack-level change. **Once enabled,
+inspection is mandatory for the rendered non-system HTTP/80 and HTTPS/443
+grants.** The route exists independently of `sj collect`, viewers, the engine
+and the exporter. Existing stacks default to their previous behaviour.
+
+1. Use an empty, controlled lab. Review the exact workload cluster, namespace
+   exemptions and **all** existing Cilium and Kubernetes policies first.
+   Admission is not retroactive. Do not switch with existing workloads, active
+   mirrors, stale peer/credential grants or other unmanaged allows. Keep
+   workload access closed during rollout and any rollback.
+2. Supply an independent private Kafka service reachable from workload nodes
+   and authorised processing hosts. The stack does not provision it. Use
+   separate restricted `sj.http.v1` and `sj.signals.v1` topics. Each must
+   have at least three replicas per partition, `min.insync.replicas` >= 2,
+   `unclean.leader.election.enable=false`, `cleanup.policy=delete` and
+   positive, reviewed `retention.ms` and `retention.bytes`. Require mTLS,
+   hostname verification, encryption at rest and separate least-privilege
+   reader and producer identities. Restrict configuration changes and keep
+   partition counts fixed; metadata checks are periodic, not atomic with a
+   publish. The engine's single-broker example is **not** suitable.
+3. Provision `straightjacket-runtime/sj-inspection-writer` outside Pulumi
+   using the approved Secret workflow. It holds **broker** `ca.crt`,
+   `tls.crt` and `tls.key`, never lab interception keys. The HTTP writer
+   needs write, describe, describe-configs and idempotent producer rights,
+   not read, delete or administration. Rotate via a reviewed gate rollout.
+   Use an existing lab with the platform namespaces created before enabling
+   this feature.
+4. Build and publish the gate to your own approved registry; reference the
+   resulting immutable image digest. The build context below contains only
+   the Linux binary.
+
+```sh
+mise run inspection-build
+docker build -f runtime-telemetry/collectors/inspection/Dockerfile \
+  -t "$GATE_IMAGE" runtime-telemetry/.data/inspection
+```
+
+5. In the workload stack's [configuration example](https://github.com/akingscote/straightjacket/blob/main/infra/Pulumi.dev.yaml.example),
+   enable `network.shared_egress_denies`, `pki.managed_inspection` and
+   `inspection_gate.enabled`. Supply `inspection_gate.image`, `brokers`
+   (a list of exact TLS `hostname:port` addresses), `kafka_cluster_id` and the
+   `sj.http.v1` `topic_id` (unpadded base64url). Keep the credential gateway
+   disabled. Review the [preview and deployment](deployment.md), capacity,
+   costs and trust changes before applying. Prepare the [subscribers](subscribers.md)
+   separately; their absence never authorises unrestricted forwarding.
+
+### What the stack renders
+
+- The same reviewed baseline and profile HTTPS domains drive short-lived
+  cert-manager certificates. Pulumi waits for current issuance before
+  granting the route. Cilium distributes platform-only leaves through SDS.
+  TLS termination, exact SNI and HTTP authority, and separate verified
+  origin trust stay mandatory. Plain HTTP receives its own exact-authority
+  listener, not an unrestricted port grant. The offline root stays local.
+- Cilium-managed Envoy sends blocking `ext_proc` requests to a private Unix
+  socket per workload node. The gate DaemonSet has no host root, containerd
+  socket or Kubernetes token. The existing installer publishes only
+  CRI-checked gVisor identity metadata. Missing, ambiguous or stale bindings
+  (older than five seconds), identity changes during a stream and SNI/authority
+  mismatches fail the operation. The first header waits up to 1.5 seconds
+  for a matching CRI scan begun after receipt, before the two-second broker
+  deadline. Budget this latency when sizing the service. Inventory is sampled,
+  not remote attestation;
+  verify rapid Pod and address reuse during qualification. A newly started
+  sandbox can be denied until its binding is available.
+- A native admission Deny policy restricts new or updated workload egress
+  grants. Existing Pod/namespace/runtime guards and default deny remain.
+  Profile changes for this mode go through the stack, not the live companion
+  writer. Unsupported peer, transparent credential and legacy gateway routes
+  are **not** inspection exceptions. The bundled credential-dependent swarm
+  cannot operate unchanged in this mode.
+
+### Boundaries and qualification
+
+The gate does not sign certificates during a handshake or grant arbitrary
+Internet access. [The pinned Cilium Envoy lacks the on-demand selector](pki-csi.md#dynamic-tls-inspection-roadmap).
+Use reviewed exact destinations; unknown names, unsupported protocols, QUIC
+and incompatible trust must not fall back to uninspected egress. Same-sandbox
+loopback is outside Cilium. The local exercise cannot verify AKS enforcement,
+replica survival, operator policy inventory, or swarm capacity.
+
+Before introducing workloads, verify actual Envoy route acceptance and
+certificate chain, independent subscribers, HTTP/HTTPS fail-closed behaviour
+under broker, gate and issuer failure, and denial of alternative routes. Check
+new and replaced Pods across nodes. An enabled output, certificate readiness
+or successful mock deployment is not live evidence.
 
 ## Blocking is not automatic sandbox Resume
 

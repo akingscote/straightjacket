@@ -169,6 +169,39 @@ description = "Run independent network controllers or a concurrent telemetry con
 dir = "runtime-telemetry"
 run = "uv run --locked straightjacket-network"
 
+[tasks.inspection-gate]
+description = "Run the standalone HTTP inspection pilot on a private Unix socket"
+dir = "runtime-telemetry"
+run = "mise -E live exec -- go -C collectors/inspection run -mod=readonly ."
+
+[tasks.subscribe]
+description = "Subscribe directly to the authorised Kafka signals with an independent reader"
+run = "uv run --project runtime-telemetry --locked --group signals python -m straightjacket_telemetry.subscriber"
+
+[tasks.signal-export]
+description = "Forward independent network, gVisor, log and Kubernetes sources into sj.signals.v1"
+run = "uv run --project runtime-telemetry --locked --group signals python -m straightjacket_telemetry.signal_export"
+
+[tasks.inspection-build]
+description = "Build the fixed Linux amd64 gate for a reviewed image build"
+dir = "runtime-telemetry"
+run = '''
+mkdir -p .data/inspection
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 mise -E live exec -- go -C collectors/inspection build -mod=readonly -trimpath -o ../../.data/inspection/inspection-gate .
+'''
+
+[tasks.inspection-check]
+description = "Check the HTTP gate, Kafka protocol fixture and independent subscribers; set SJ_TEST_ENVOY for the proxy exercise"
+dir = "runtime-telemetry"
+run = [
+  "uv run --locked --group signals ruff format --check src tests",
+  "uv run --locked --group signals ruff check src tests",
+  "uv run --locked --group signals mypy src",
+  "uv run --locked --group signals pytest tests/test_subscriber.py tests/test_inspection_identity.py tests/test_signal_export.py",
+  "mise -E live exec -- go -C collectors/inspection vet -mod=readonly ./...",
+  'mise -E live exec -- go -C collectors/inspection test -mod=readonly -race -count=1 -timeout=90s . -args -reader-python "$PWD/.venv/bin/python" -envoy "${SJ_TEST_ENVOY:-}"',
+]
+
 [tasks.node-pcap]
 description = "Explicit bounded node-wide capture sessions, independent of sandbox collectors"
 dir = "runtime-telemetry"

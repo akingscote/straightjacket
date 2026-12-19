@@ -1,14 +1,12 @@
-import re
-
 import pulumi
 import pulumi_kubernetes as k8s
-from straightjacket_profiles.egress import isolate_scoped_egress
 from straightjacket_profiles.inspection import compile_policy
 
 from straightjacket.assets import read_yaml
 from straightjacket.components.addons import Addons
 from straightjacket.components.aks import Aks
 from straightjacket.config import Settings
+from straightjacket.inspected_routes import baseline
 from straightjacket.namespaces import workload_endpoint_selector
 from straightjacket.profiles import key
 
@@ -70,22 +68,18 @@ class Workloads(pulumi.ComponentResource):
         self.kube_opts = kube_opts
 
     def allow_https(
-        self, certificate_cache: pulumi.Resource, upstream_trust: pulumi.Resource
+        self,
+        certificate_cache: pulumi.Resource,
+        upstream_trust: pulumi.Resource,
+        *,
+        gate_policies: dict[str, dict] | None = None,
+        gate_dependencies: list[pulumi.Resource] | None = None,
     ) -> None:
-        allow = read_yaml("policies/workloads/dns-https-allowlist.yaml")
-        domains = self.settings.workload.allowed_domains
-        allow["spec"]["endpointSelector"] = workload_endpoint_selector()
-        allow["spec"]["endpointSelector"]["matchExpressions"].append(
-            {"key": "k8s:straightjacket.dev/body-capture", "operator": "DoesNotExist"}
-        )
-        dns, https = allow["spec"]["egress"]
+        self.gate_policies = gate_policies
+        allow = baseline(self.settings)
+        if gate_policies is not None:
+            allow = gate_policies[key(allow)]
         profile = self.settings.deployment_profile
-        dns["toPorts"][0]["rules"]["dns"] = profile.dns_rules
-        https["toFQDNs"] = [{"matchName": domain} for domain in domains]
-        port = https["toPorts"][0]
-        port["serverNames"] = domains
-        port["rules"]["http"] = [{"host": f"^{re.escape(domain)}(?::443)?$"} for domain in domains]
-        allow = isolate_scoped_egress(allow)
         self.allowlist = k8s.apiextensions.CustomResource(
             "workloads-allowlist",
             api_version=allow["apiVersion"],
@@ -95,7 +89,12 @@ class Workloads(pulumi.ComponentResource):
             opts=pulumi.ResourceOptions.merge(
                 self.kube_opts,
                 pulumi.ResourceOptions(
-                    depends_on=[self.default_deny, certificate_cache, upstream_trust]
+                    depends_on=[
+                        self.default_deny,
+                        certificate_cache,
+                        upstream_trust,
+                        *(gate_dependencies or []),
+                    ]
                 ),
             ),
         )
@@ -107,7 +106,9 @@ class Workloads(pulumi.ComponentResource):
         resources: list[pulumi.Resource] = []
         for document in self.settings.deployment_profile.extras("cilium"):
             dependencies: list[pulumi.Resource] = [self.allowlist, self.namespace]
-            if certificates is not None:
+            if self.gate_policies is not None:
+                document = self.gate_policies[key(document)]
+            elif certificates is not None:
                 document, requests = compile_policy(document)
                 dependencies.extend(certificates[item["metadata"]["name"]] for item in requests)
             resources.append(

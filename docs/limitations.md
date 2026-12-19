@@ -10,7 +10,7 @@ There are no support, availability, containment or complete-observation guarante
 | Application compatibility | Compatible Linux containers; restricted execution, gVisor and trust-store constraints still apply |
 | TLS | Fixed-SAN baseline or opt-in profile-update certificate issuance; not first-handshake signing, arbitrary TLS protocols or universal client trust |
 | Credentials | Optional exact-scope injection; safe simultaneous independent named bindings remain work |
-| Observation | Sources have distinct hooks, limits and gaps; core zero-loss/startup capture is not implemented |
+| Observation | Optional [web frame acknowledgements](strict-telemetry.md#managed-workload-egress) do not imply zero-loss native capture or startup coverage; [subscriber replay](subscribers.md) is limited by Kafka retention |
 | Pause | Whole-Pod and indefinite; does not undo requests or remote actions already sent |
 | Snapshots | Sensitive runtime state/memory; not a complete disk export, generic process dump or restore product |
 | Processing | Separate explicit deployment; deterministic human review, not automatic benign release |

@@ -1,0 +1,33 @@
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideEnvoyConfig
+metadata:
+  name: sj-inspection
+spec:
+  nodeSelector:
+    matchLabels: {agentpool: workloads}
+  resources:
+    - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+      name: commit
+      type: STATIC
+      connect_timeout: 1s
+      http2_protocol_options: {}
+      load_assignment:
+        cluster_name: commit
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    pipe: {path: /var/run/cilium/envoy/sockets/sj-inspection/inspection.sock}
+    - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+      name: origin-https
+      type: ORIGINAL_DST
+      lb_policy: CLUSTER_PROVIDED
+      connect_timeout: 10s
+      transport_socket:
+        name: cilium.tls_wrapper
+        typed_config: {"@type": type.googleapis.com/cilium.UpstreamTlsWrapperContext}
+    - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+      name: origin-http
+      type: ORIGINAL_DST
+      lb_policy: CLUSTER_PROVIDED
+      connect_timeout: 10s

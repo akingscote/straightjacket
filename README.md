@@ -35,6 +35,7 @@ mise exec -- pulumi -C infra up --stack dev --config-file Pulumi.dev.yaml
 
 This deploys the lab, not applications or the optional processing engine.
 [Connect, use and clean up](docs/deployment.md) ·
+[Create a signal subscriber](docs/subscribers.md) ·
 [Documentation](https://akingscote.github.io/straightjacket/)
 
 **Blog post:** [Project Straightjacket](https://akingscote.co.uk/posts/project-straightjacket/).

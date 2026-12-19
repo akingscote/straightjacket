@@ -170,6 +170,13 @@ certificate prerequisites. Existing full-body-capture compatibility guards are
 unchanged; this feature does not promise arbitrary policy combinations or
 credential-safe payload recording.
 
+With [mandatory web egress](strict-telemetry.md#managed-workload-egress), the stack
+also prepares a managed certificate for the baseline HTTPS hosts before it
+installs their blocking listeners. Change the reviewed stack/profile inputs,
+not live companion grants. This mode cannot be combined with the credential
+gateway or the legacy per-Pod body mirror. It still does not issue a certificate
+for an unknown host on first contact.
+
 ## Dynamic TLS inspection roadmap
 
 First-handshake destination issuance is **not implemented**. Managed

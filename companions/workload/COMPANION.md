@@ -136,6 +136,12 @@ prepared certificates; partial results identify them. This is profile-update
 issuance through existing Envoy, not first-handshake signing. Standalone workbench
 and credential-binding prerequisites remain separate.
 
+With the optional [mandatory web gate](../../docs/strict-telemetry.md#managed-workload-egress)
+the workload stack owns certificate preparation and blocking routes together.
+The companion refuses live profile writes in this mode. Use the
+[subscriber guide](../../docs/subscribers.md) for HTTP, other signals and
+container or sandbox filters; starting a legacy mirror is not required.
+
 ## Architecture explorer
 
 Context, Platform and detail views show declared ownership, boundaries and

@@ -49,8 +49,9 @@ is `.data/network-telemetry/<cluster-hash>/`, private to the user. Other local O
 users can still reach the temporary loopback Hubble Relay port.
 
 The service discovers current/new non-system Pods. HTTP/packet helpers require
-eligible running gVisor Pods and revalidate CRI identity. Fleet capacity is 64
-eligible Pods; exceeding it fails visibly. Attachment is asynchronous, not
+eligible running gVisor Pods and revalidate CRI identity. These per-Pod
+helpers retain a 64-Pod limit; Hubble-only network/DNS collection does not
+start per-Pod helpers or use that limit. Attachment is asynchronous, not
 first-instruction capture.
 
 ## Read a source
@@ -71,6 +72,10 @@ denied outcomes. DNS retains proxy fields, not every name an application might
 have considered: cache hits have no packet and DoH/DoT are not native DNS records.
 
 ## HTTP capture
+
+This section describes the legacy mirror, not the optional
+[mandatory gate](strict-telemetry.md#managed-workload-egress). In gated
+mode subscribe to [the broker](subscribers.md) instead of starting a mirror.
 
 Activation creates reviewed per-Pod listener/policy/RBAC resources and capture
 labels. It can interrupt connections; old keep-alive connections may retain the

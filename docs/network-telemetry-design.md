@@ -118,7 +118,8 @@ its interpretation separately.
 Continuous attachment is asynchronous. Current helpers use bounded safety
 leases with explicit rollover gaps, and new Pods are discovered after they
 exist. This does not guarantee capture before the first workload instruction.
-The source fleet is bounded to 64 eligible Pods. Unsupported/unavailable
+The HTTP/packet helper fleet is bounded to 64 eligible Pods. Hubble-only
+network/DNS collection does not use this per-Pod limit. Unsupported/unavailable
 sources and exceeded capacity fail visibly.
 
 ## Event envelope: version 1

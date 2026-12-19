@@ -6,6 +6,7 @@ import json
 import os
 import stat
 from collections.abc import AsyncGenerator
+from contextlib import aclosing
 from pathlib import Path
 from typing import Any
 
@@ -79,6 +80,34 @@ class Client:
         namespace: str = "",
         pod_uid: str = "",
     ) -> AsyncGenerator[dict[str, Any], None]:
+        async with aclosing(self.batches(source, after=after)) as batches:
+            async for batch in batches:
+                for record in batch:
+                    event = record["event"]
+                    control = event.get("kind") in (
+                        "coverage",
+                        "gap",
+                        "health",
+                        "error",
+                        "upstream-loss",
+                        "collector-loss",
+                        "replay-loss",
+                    )
+                    if (
+                        control
+                        or not (namespace or pod_uid)
+                        or any(
+                            (not namespace or target.get("namespace") == namespace)
+                            and (not pod_uid or target.get("pod_uid") == pod_uid)
+                            for target in event.get("targets", [])
+                        )
+                    ):
+                        yield record
+
+    async def batches(
+        self, source: str, *, after: int | None = None
+    ) -> AsyncGenerator[list[dict[str, Any]], None]:
+        """One bounded replay batch at a time; deliver a preceding gap separately."""
         if source not in SOURCES:
             raise ValueError("Unknown telemetry source.")
         subscription = await self.request("subscribe", source=source, after=after)
@@ -96,35 +125,18 @@ class Client:
                     renewal.result()
                 batch = await self.request("read", member=member, after=cursor)
                 if batch["gap"]:
-                    yield {
-                        "schema_version": 1,
-                        "broker_id": self.broker_id,
-                        "cluster_uid": self.cluster_uid,
-                        "source": source,
-                        "sequence": None,
-                        "event": {"kind": "replay-loss", **batch["gap"]},
-                    }
-                for record in batch["records"]:
-                    event = record["event"]
-                    targets = event.get("targets", [])
-                    control = event.get("kind") in (
-                        "coverage",
-                        "gap",
-                        "health",
-                        "error",
-                        "upstream-loss",
-                        "collector-loss",
-                    )
-                    if (
-                        control
-                        or not (namespace or pod_uid)
-                        or any(
-                            (not namespace or target.get("namespace") == namespace)
-                            and (not pod_uid or target.get("pod_uid") == pod_uid)
-                            for target in targets
-                        )
-                    ):
-                        yield record
+                    yield [
+                        {
+                            "schema_version": 1,
+                            "broker_id": self.broker_id,
+                            "cluster_uid": self.cluster_uid,
+                            "source": source,
+                            "sequence": None,
+                            "event": {"kind": "replay-loss", **batch["gap"]},
+                        }
+                    ]
+                if batch["records"]:
+                    yield batch["records"]
                 cursor = batch["cursor"]
                 if not batch["records"]:
                     await asyncio.sleep(0.2)

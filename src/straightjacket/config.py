@@ -1,5 +1,7 @@
 """Stack configuration, validated before registering cloud resources."""
 
+import hashlib
+import json
 import re
 from dataclasses import dataclass, field
 from ipaddress import IPv4Address, IPv4Network
@@ -7,6 +9,7 @@ from itertools import combinations
 
 import pulumi
 
+from straightjacket.inspected_routes import Routes, routes
 from straightjacket.namespaces import SYSTEM_NAMESPACES
 from straightjacket.profiles import DeploymentProfile
 
@@ -308,6 +311,42 @@ class PkiConfig:
 
 
 @dataclass(frozen=True)
+class InspectionGateConfig:
+    enabled: bool = False
+    image: str = ""
+    brokers: list[str] = field(default_factory=list)
+    kafka_cluster_id: str = ""
+    topic_id: str = ""
+
+    def __post_init__(self) -> None:
+        if type(self.enabled) is not bool:
+            raise ValueError("inspection_gate.enabled must be a boolean.")
+        if not self.enabled:
+            return
+        if not isinstance(self.image, str) or not re.fullmatch(
+            r"[a-z0-9.-]+/[a-z0-9._/-]+@sha256:[a-f0-9]{64}", self.image
+        ):
+            raise ValueError("Use a reviewed inspection gate image pinned by SHA-256 digest.")
+        if (
+            not isinstance(self.kafka_cluster_id, str)
+            or not isinstance(self.topic_id, str)
+            or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", self.kafka_cluster_id)
+            or not re.fullmatch(r"[A-Za-z0-9_-]{21}[AQgw]", self.topic_id)
+            or self.topic_id == "A" * 22
+        ):
+            raise ValueError("Pin the Kafka cluster ID and unpadded sj.http.v1 topic UUID.")
+        if not isinstance(self.brokers, list) or not 1 <= len(self.brokers) <= 16:
+            raise ValueError("Specify 1-16 Kafka TLS broker addresses.")
+        for value in self.brokers:
+            if not isinstance(value, str):
+                raise ValueError("Invalid Kafka broker address.")
+            host, _, port = value.partition(":")
+            _validate_domain_names([host], "inspection_gate.brokers")
+            if not re.fullmatch(r"[1-9][0-9]{0,4}", port) or int(port) > 65535:
+                raise ValueError("Use explicit Kafka broker host:port addresses.")
+
+
+@dataclass(frozen=True)
 class Settings:
     name: str
     subscription_id: str
@@ -324,12 +363,28 @@ class Settings:
     credential_gateway: CredentialGatewayConfig = field(default_factory=CredentialGatewayConfig)
     workload: WorkloadConfig = field(default_factory=WorkloadConfig)
     pki: PkiConfig = field(default_factory=PkiConfig)
+    inspection_gate: InspectionGateConfig = field(default_factory=InspectionGateConfig)
     profile: str = "development:latest"
     deployment_profile: DeploymentProfile = field(init=False, repr=False)
+    inspected_routes: Routes | None = field(init=False, default=None, repr=False)
 
     @property
     def inspection_certificate_domains(self) -> list[str]:
         return list(dict.fromkeys([*self.workload.allowed_domains, *self.pki.additional_domains]))
+
+    @property
+    def inspection_revision(self) -> str:
+        inputs = [
+            "http-commit-v1",
+            self.deployment_profile.digest,
+            self.workload.allowed_domains,
+            self.inspection_gate.image,
+            self.inspection_gate.brokers,
+            self.inspection_gate.kafka_cluster_id,
+            self.inspection_gate.topic_id,
+            self.inspected_routes.envoy if self.inspected_routes else None,
+        ]
+        return hashlib.sha256(json.dumps(inputs, separators=(",", ":")).encode()).hexdigest()
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -343,6 +398,16 @@ class Settings:
             )
         if not self.location or not self.subscription_id or not self.tenant_id:
             raise ValueError("Azure location, subscription ID and tenant ID are required.")
+        if self.inspection_gate.enabled:
+            if not self.pki.managed_inspection or not self.network.shared_egress_denies:
+                raise ValueError(
+                    "The inspection gate requires managed_inspection and shared_egress_denies."
+                )
+            if self.credential_gateway.enabled:
+                raise ValueError(
+                    "The credential gateway has no verified pre-injection inspection path."
+                )
+            object.__setattr__(self, "inspected_routes", routes(self))
         if self.processing.enabled and self.dedicated_host.enabled:
             raise ValueError(
                 "Processing with Dedicated Hosts is not supported; do not silently place "
@@ -406,5 +471,8 @@ class Settings:
             ),
             workload=WorkloadConfig(**config.get_object("workload", default={})),
             pki=PkiConfig(**config.get_object("pki", default={})),
+            inspection_gate=InspectionGateConfig(
+                **config.get_object("inspection_gate", default={})
+            ),
             profile=config.get("profile") or "development:latest",
         )

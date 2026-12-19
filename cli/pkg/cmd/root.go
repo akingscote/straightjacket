@@ -45,7 +45,7 @@ func NewRoot(f *command.Factory) *cobra.Command {
 	root.PersistentFlags().StringVar(&f.ConfigPath, "config", f.ConfigPath, "CLI metadata file (default: user config directory/straightjacket/config.json)")
 	root.PersistentFlags().StringVar(&f.Repository, "repository", f.Repository, "Repository checkout (or SJ_REPOSITORY)")
 	root.PersistentFlags().StringVarP(&f.Output, "output", "o", "text", "Output: text or json; HTTP text decodes previews, HTTP json preserves raw chunks")
-	root.AddCommand(newConfig(f), newStatus(f), newOperation(f), newLogs(f), newTrace(f), newCollect(f), newCredentials(f), newExport(f), newPcap(f), newStart(f), newDownload(f))
+	root.AddCommand(newConfig(f), newStatus(f), newOperation(f), newLogs(f), newTrace(f), newCollect(f), newSubscribe(f), newCredentials(f), newExport(f), newPcap(f), newStart(f), newDownload(f))
 	for _, action := range []string{"pause", "resume", "snapshot"} {
 		root.AddCommand(NewCmdAction(f, action))
 	}

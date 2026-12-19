@@ -80,6 +80,7 @@ export default defineConfig({
         items: [
           { text: "Workload isolation", link: "/workload-sandbox" },
           { text: "Telemetry", link: "/telemetry" },
+          { text: "Create a subscriber", link: "/subscribers" },
           { text: "Network collection", link: "/network-telemetry" },
           { text: "Pause and snapshots", link: "/sandbox-controller" },
           { text: "Credential injection", link: "/transparent-credentials" },

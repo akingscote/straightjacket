@@ -988,6 +988,7 @@ dev = [
     { name = "types-protobuf", specifier = ">=6,<8" },
     { name = "types-pyyaml", specifier = ">=6,<7" },
 ]
+signals = [{ name = "confluent-kafka", specifier = "==2.16.2" }]
 
 [[package]]
 name = "types-pyyaml"

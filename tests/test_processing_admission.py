@@ -43,6 +43,7 @@ def evaluate(
     permitted: bool,
     operation: str = "CREATE",
     cleanup_skip: bool = False,
+    crd: Path | None = None,
 ) -> None:
     if operation != "CREATE":
         # The CLI's native VAP runner hardcodes CREATE; its Kyverno CEL runner
@@ -84,6 +85,7 @@ def evaluate(
             str(resource_file),
             "--values-file",
             str(values_file),
+            *(["--crd-paths", str(crd)] if crd else []),
         ],
         capture_output=True,
         text=True,

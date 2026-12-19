@@ -83,6 +83,7 @@ class Inventory:
         self.kube = kube
         self.system: frozenset[str] = frozenset()
         self.pods: dict[str, dict[str, Any]] = {}
+        self._endpoints: dict[tuple[str, str, str], dict[str, Any]] | None = None
         self.ready = asyncio.Event()
 
     async def refresh(self) -> None:
@@ -108,9 +109,16 @@ class Inventory:
             for pod in pods
             if pod["metadata"]["namespace"] not in self.system
         }
+        self._endpoints = None
         self.ready.set()
 
     def targets(self, flow: dict[str, Any]) -> list[dict[str, Any]]:
+        if self._endpoints is None:
+            self._endpoints = {
+                (pod["metadata"]["namespace"], pod["metadata"]["name"], address["ip"]): pod
+                for pod in self.pods.values()
+                for address in pod.get("status", {}).get("podIPs", [])
+            }
         targets = []
         for side in ("source", "destination"):
             peer = flow.get(side, {})
@@ -118,18 +126,13 @@ class Inventory:
                 continue
             namespace, name = peer.get("namespace"), peer.get("pod_name")
             address = flow.get("IP", {}).get(side)
-            pod = next(
-                (
-                    pod
-                    for pod in self.pods.values()
-                    if pod["metadata"]["namespace"] == namespace
-                    and pod["metadata"]["name"] == name
-                    and address in [ip["ip"] for ip in pod.get("status", {}).get("podIPs", [])]
-                ),
-                None,
-            )
-            if not namespace or namespace in self.system:
+            if not isinstance(namespace, str) or not namespace or namespace in self.system:
                 continue
+            pod = (
+                self._endpoints.get((namespace, name, address))
+                if isinstance(name, str) and isinstance(address, str)
+                else None
+            )
             target = {"namespace": namespace, "pod": name, "pod_uid": None, "side": side}
             if pod and isinstance(flow.get("time"), str):
                 try:
@@ -364,7 +367,7 @@ class Controllers:
                     and p["spec"].get("nodeName")
                     and not p["metadata"].get("deletionTimestamp")
                 ]
-                if len(eligible) > 64:
+                if len(eligible) > 64 and set(self.sources) & {"http", "packets"}:
                     raise RuntimeError("More than 64 eligible Pods; fleet capacity exceeded.")
                 for source in self.sources:
                     if source in ("http", "packets"):
